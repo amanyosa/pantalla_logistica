@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuració · Pantalla de casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dark: #4a4a4a;
+    --alerta: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 400 14px/1.4 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  .nav { display: flex; gap: 4px; margin-bottom: 20px; text-transform: uppercase; font-size: 11px; font-weight: 500; flex-wrap: wrap; }
+  .nav a, .nav span { padding: 8px 14px; background: var(--card); color: inherit; text-decoration: none; }
+  .nav .on { background: var(--dark); color: #fff; }
+  h1 { margin: 0 0 4px; font-size: 20px; text-transform: uppercase; color: var(--ink-strong); }
+  p.lead { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+
+  .cal { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+         background: var(--card); padding: 10px 12px; margin-bottom: 6px; }
+  .cal .punt { width: 12px; height: 12px; border-radius: 50%; background: var(--head); }
+  .cal .nom { text-transform: uppercase; font-size: 13px; overflow-wrap: anywhere; }
+  .cal .nom small { display: block; text-transform: none; color: var(--alerta); font-size: 11px; }
+  .cal.amagat .nom { color: var(--muted); }
+
+  .tria { display: inline-flex; background: #fff; }
+  .tria button { font: 500 11px Poppins, sans-serif; text-transform: uppercase; border: 0; background: none;
+                 color: var(--muted); padding: 7px 10px; cursor: pointer; }
+  .tria button.on { color: #fff; }
+
+  .peu { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  .desa { font: 500 12px Poppins, sans-serif; text-transform: uppercase; border: 0; background: var(--dark);
+          color: #fff; padding: 10px 18px; cursor: pointer; }
+  .desa:disabled { opacity: .4; cursor: default; }
+  .missatge { font-size: 12px; color: var(--muted); }
+  .missatge.error { color: var(--alerta); }
+
+  @media (max-width: 560px) {
+    .cal { grid-template-columns: 14px minmax(0, 1fr); }
+    .tria { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="/">Tauleta</a><a href="/planificar.html">Planificar</a><a href="/tasques.html">Tasques</a><a href="/setmana-base.html">Setmana base</a><span class="on">Configuració</span></div>
+
+  <h1>Calendaris</h1>
+  <p class="lead">Quins calendaris d'iCloud surten a la pantalla i de qui són. El color de la persona és el que tindran els seus esdeveniments; "Gris" és per a coses de casa o dels nens.</p>
+
+  <div id="llista"><p class="missatge">Carregant…</p></div>
+
+  <div class="peu">
+    <button class="desa" id="desa" disabled>Desar</button>
+    <span class="missatge" id="missatge"></span>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let persones = {};
+let assignacio = {};     // {nom: clau de persona | "gris"}; absent = no es mostra
+let desat = "";
+
+function el(etiqueta, classe, text) {
+  const e = document.createElement(etiqueta);
+  if (classe) e.className = classe;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function opcions() {
+  const o = [["", "No", "#9a9a9a"]];
+  for (const [clau, p] of Object.entries(persones)) o.push([clau, p.nom, p.color]);
+  o.push(["gris", "Gris", "#555555"]);
+  return o;
+}
+
+function pinta(calendaris) {
+  const llista = $("llista");
+  llista.innerHTML = "";
+  if (!calendaris.length) {
+    llista.append(el("p", "missatge", "Encara no hi ha cap sincronització amb iCloud. Torna-ho a provar d'aquí a un moment."));
+    return;
+  }
+  for (const c of calendaris) {
+    const fila = el("div", "cal");
+    const punt = el("span", "punt");
+    if (c.color) punt.style.background = c.color;
+    const nom = el("span", "nom", c.nom);
+    if (c.desaparegut) nom.append(el("small", null, "Ja no és a iCloud"));
+    const tria = el("span", "tria");
+    for (const [valor, text, color] of opcions()) {
+      const b = el("button", null, text);
+      b.type = "button";
+      b.onclick = () => {
+        if (valor) assignacio[c.nom] = valor; else delete assignacio[c.nom];
+        actualitza();
+      };
+      b.dataset.valor = valor;
+      b.dataset.color = color;
+      tria.append(b);
+    }
+    fila.append(punt, nom, tria);
+    fila.dataset.nom = c.nom;
+    llista.append(fila);
+  }
+  actualitza();
+}
+
+function actualitza() {
+  for (const fila of document.querySelectorAll(".cal")) {
+    const actual = assignacio[fila.dataset.nom] || "";
+    fila.classList.toggle("amagat", !actual);
+    for (const b of fila.querySelectorAll("button")) {
+      const on = b.dataset.valor === actual;
+      b.classList.toggle("on", on);
+      b.style.background = on ? b.dataset.color : "";
+    }
+  }
+  $("desa").disabled = JSON.stringify(assignacio) === desat;
+}
+
+function carrega(dades) {
+  persones = dades.persones;
+  assignacio = {};
+  for (const c of dades.calendaris) if (c.assignat) assignacio[c.nom] = c.assignat;
+  desat = JSON.stringify(assignacio);
+  pinta(dades.calendaris);
+}
+
+$("desa").onclick = async () => {
+  $("desa").disabled = true;
+  $("missatge").className = "missatge";
+  $("missatge").textContent = "Desant…";
+  try {
+    const r = await fetch("/api/calendaris", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ calendaris: assignacio }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "error");
+    carrega(d);
+    $("missatge").textContent = "Desat. La tauleta s'actualitzarà en un parell de minuts.";
+  } catch (e) {
+    $("missatge").className = "missatge error";
+    $("missatge").textContent = "No s'ha pogut desar: " + e.message;
+    actualitza();
+  }
+};
+
+fetch("/api/calendaris", { cache: "no-store" })
+  .then((r) => r.json())
+  .then(carrega)
+  .catch(() => { $("llista").innerHTML = ""; $("llista").append(el("p", "missatge error", "No es pot connectar amb la Raspberry")); });
+</script>
+</body>
+</html>

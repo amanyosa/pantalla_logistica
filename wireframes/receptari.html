@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receptari i rebost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dots: #555555;
+    --dark: #4a4a4a;
+    --warn: #e8742c;
+    --warn-bg: #fdf1e7;
+    --bg: #d9d9d9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 48px; background: var(--bg); color: var(--ink);
+    font: 400 13px/1.35 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  h1.doc { max-width: 1440px; margin: 0 auto 6px; font-size: 18px; color: var(--ink-strong); }
+  p.doc { max-width: 1440px; margin: 0 auto 20px; color: #6b6b6b; }
+  h2.sub { max-width: 1440px; margin: 36px auto 10px; font-size: 15px; color: var(--ink-strong); }
+
+  .win { max-width: 1440px; margin: 0 auto; border-radius: 10px; overflow: hidden;
+         box-shadow: 0 20px 50px rgba(0,0,0,.2); background: var(--page); }
+  .chrome { height: 34px; background: #ececec; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+  .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #cfcfcf; }
+  .chrome .url { margin-left: 16px; background: #fff; border-radius: 6px; padding: 3px 12px; font-size: 11px; color: var(--muted); }
+  .app { padding: 18px 22px 22px; }
+
+  /* navegació comuna de la web */
+  .nav { display: flex; gap: 4px; margin-bottom: 16px; text-transform: uppercase; font-size: 11px; font-weight: 500; }
+  .nav span { padding: 8px 14px; background: var(--card); }
+  .nav span.on { background: var(--dark); color: #fff; }
+  .nav .right { margin-left: auto; background: transparent; color: var(--muted); font-weight: 400; }
+
+  .cols { display: grid; grid-template-columns: 290px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .panel { background: var(--card); padding: 12px 14px; }
+  .panel h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; }
+  .panel h3 span { font-size: 10px; font-weight: 400; color: var(--muted); text-transform: none; }
+  .search { background: #fff; padding: 8px 10px; font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .chip { font-size: 10px; padding: 3px 8px; background: #fff; text-transform: uppercase; }
+  .chip.on { background: var(--dark); color: #fff; }
+
+  /* llista de receptes */
+  .rec { padding: 8px 0; border-bottom: 1px solid #e3e3e3; text-transform: uppercase; font-size: 11.5px; }
+  .rec.sel { background: #fff; margin: 0 -14px; padding: 8px 14px; border-left: 3px solid var(--dark); }
+  .rec small { display: block; text-transform: none; font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .rec .warn { color: var(--warn); }
+
+  /* fitxa de recepta */
+  .sheet { background: var(--card); padding: 18px 22px; }
+  .sheet .title { display: flex; align-items: baseline; gap: 12px; }
+  .sheet h2 { margin: 0; font-size: 22px; text-transform: uppercase; color: var(--ink-strong); }
+  .sheet .edit { margin-left: auto; font-size: 11px; padding: 6px 12px; background: #fff; text-transform: uppercase; }
+  .tags { display: flex; gap: 4px; margin: 8px 0 14px; flex-wrap: wrap; }
+  .tag { font-size: 10px; padding: 3px 8px; background: var(--head); text-transform: uppercase; }
+  .tag.type { background: var(--dark); color: #fff; }
+  .meta { display: flex; gap: 22px; font-size: 11px; color: var(--muted); margin-bottom: 14px; text-transform: uppercase; }
+  .meta b { color: var(--ink); font-weight: 500; }
+  .stepper { display: inline-flex; align-items: center; gap: 0; background: #fff; margin-left: 6px; }
+  .stepper span { padding: 1px 8px; color: var(--ink); }
+  .one { max-width: 560px; }
+  .sheet h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; color: var(--ink); }
+  .ing { display: grid; grid-template-columns: 70px 1fr; gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid #e3e3e3; font-size: 12px; }
+  .ing .q { font-weight: 500; text-align: right; }
+  .ing small { grid-column: 2; font-size: 10px; color: var(--muted); }
+  .ing small.pantry::before { content: "🏠 "; }
+  .ing small.prod::before { content: "🛒 "; }
+  .ing small.pick { color: var(--warn); }
+  .ing small.pick::before { content: "⚠ "; }
+  ol.steps { margin: 0; padding-left: 18px; font-size: 12px; }
+  ol.steps li { margin-bottom: 6px; }
+  .dotted { border-top: 3px dotted var(--dots); margin: 16px -22px; }
+  .history { font-size: 11px; color: var(--muted); }
+  .history b { color: var(--ink); font-weight: 500; }
+
+  /* nova recepta */
+  .paste { background: #fff; padding: 10px; font-size: 11.5px; min-height: 120px; color: var(--ink); line-height: 1.5; }
+  .paste .ph { color: var(--muted); font-size: 10px; display: block; margin-bottom: 6px; }
+  .mic { display: flex; gap: 6px; margin: 8px 0 12px; }
+  .btn { flex: 1; text-align: center; font-size: 10.5px; padding: 8px 4px; background: #fff; text-transform: uppercase; font-weight: 500; }
+  .btn.dark { background: var(--dark); color: #fff; }
+  .preview { border-top: 3px dotted var(--dots); margin: 0 -14px; padding: 10px 14px 0; }
+  .preview .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .preview .row { display: flex; justify-content: space-between; font-size: 11.5px; padding: 4px 0; border-bottom: 1px solid #e3e3e3; }
+  .preview .row b { font-weight: 500; }
+
+  /* rebost i productes */
+  .rcols { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; align-items: start; }
+  .pitem { display: grid; grid-template-columns: 1fr auto; padding: 6px 0; border-bottom: 1px solid #e3e3e3; font-size: 12px; text-transform: uppercase; }
+  .when { font-size: 10px; color: var(--muted); text-transform: none; }
+  .toggle { width: 30px; height: 16px; background: var(--dark); position: relative; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; background: #fff; }
+  .toggle.off { background: #cfcfcf; }
+  .toggle.off::after { right: auto; left: 2px; }
+  table.map { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.map th { text-align: left; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 4px 6px; }
+  table.map td { padding: 7px 6px; border-top: 1px solid #e3e3e3; vertical-align: middle; }
+  table.map td:first-child { text-transform: uppercase; }
+  table.map tr.pick td { background: var(--warn-bg); }
+  .thumb { width: 26px; height: 26px; background: #fff; display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .link { font-size: 10px; text-transform: uppercase; color: var(--ink); background: #fff; padding: 4px 8px; white-space: nowrap; }
+
+  .notes { max-width: 1440px; margin: 24px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .notes div { background: #fff; padding: 12px 14px; font-size: 13px; }
+  .notes b { color: var(--ink-strong); }
+
+  @media (max-width: 1100px) {
+    .cols, .rcols { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="doc">Wireframe · Receptari i rebost (ordinador)</h1>
+<p class="doc">Dues seccions més de la mateixa web, al costat de "Planificar". El receptari alimenta el menú i la compra. El rebost i els productes diuen què no cal comprar i quin producte de l'Esclat correspon a cada ingredient.</p>
+
+<!-- ============ RECEPTARI ============ -->
+<div class="win">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">raspi.local/receptari</span></div>
+  <div class="app">
+    <div class="nav"><span>Planificar</span><span class="on">Receptari</span><span>Rebost i productes</span><span>Tasques</span><span class="right">34 receptes</span></div>
+
+    <div class="cols">
+      <!-- llista -->
+      <div class="panel">
+        <div class="search">🔍 Cerca per nom o ingredient…</div>
+        <div class="chips">
+          <span class="chip on">Totes</span><span class="chip">Llegum</span><span class="chip">Verdura</span><span class="chip">Peix</span>
+          <span class="chip">Carn</span><span class="chip">Ou</span><span class="chip">Pasta</span><span class="chip">Arròs</span>
+          <span class="chip">Tasca de cuina</span>
+        </div>
+        <div class="rec">Amanida de cigrons amb tonyina<small>llegum · peix · fa 1 setmana</small></div>
+        <div class="rec">Crema de carbassa + salsitxes<small>verdura · carn · fa 1 setmana</small></div>
+        <div class="rec">Iogurts casolans<small>tasca de cuina · 2 setmanes</small></div>
+        <div class="rec sel">Llenties saltejades amb bacon<small>llegum · carn · fa 1 setmana</small></div>
+        <div class="rec">Llibrets amb espàrrecs<small>carn · verdura</small></div>
+        <div class="rec">Mandonguilles amb arròs<small>carn · arròs</small></div>
+        <div class="rec">Mongeta verda amb ous durs<small>verdura · ou</small></div>
+        <div class="rec">Pasta amb salmó i bolets<small>pasta · peix</small></div>
+        <div class="rec">Peix congelat amb bròquil<small>peix · verdura</small></div>
+        <div class="rec">Truita de la Iaia<small class="warn">sense ingredients · no afegeix res a la compra</small></div>
+      </div>
+
+      <!-- fitxa -->
+      <div class="sheet">
+        <div class="title"><h2>Llenties saltejades amb bacon</h2><span class="edit">✎ Editar</span></div>
+        <div class="tags"><span class="tag type">Llegum</span><span class="tag type">Carn</span></div>
+        <div class="meta">
+          <span>Per a <b>tota la família</b></span>
+          <span>Encaixa amb Escola: <b>dl · dt · dj</b></span>
+        </div>
+
+        <div class="one">
+          <div>
+            <h4>Ingredients</h4>
+            <div class="ing"><span class="q">400 g</span><span>Llenties cuites</span><small class="prod">Llentia pardina cuita Bonpreu · 2 pots</small></div>
+            <div class="ing"><span class="q">150 g</span><span>Bacon a daus</span><small class="pick">Encara sense producte de l'Esclat</small></div>
+            <div class="ing"><span class="q">1</span><span>Ceba</span><small class="prod">Ceba granel</small></div>
+            <div class="ing"><span class="q">1</span><span>Pastanaga</span><small class="prod">Pastanaga bossa 1 kg</small></div>
+            <div class="ing"><span class="q">2</span><span>Alls</span><small class="pantry">al rebost · no es compra</small></div>
+            <div class="ing"><span class="q">—</span><span>Oli d'oliva, sal, pebre</span><small class="pantry">al rebost · no es compra</small></div>
+          </div>
+        </div>
+
+        <div class="dotted"></div>
+        <div class="history">Cuinada <b>6 vegades</b> · l'última dimecres 22/10 · la penúltima dilluns 6/10</div>
+      </div>
+
+      <!-- nova recepta -->
+      <div class="panel">
+        <h3>Nova recepta <span>escriure, enganxar o enllaç web</span></h3>
+        <div class="paste">
+          <span class="ph">Escriu-la com vulguis: s'endreça sola</span>
+          Macarrons de la iaia: 400 g macarrons, 2 llaunes tomàquet triturat, 300 g carn picada, ceba, formatge ratllat per gratinar
+        </div>
+        <div class="search" style="margin:8px 0 0">🔗 …o enganxeu l'enllaç d'una recepta web</div>
+        <div class="mic"><span class="btn dark">Endreçar</span></div>
+
+        <div class="preview">
+          <div class="lbl">Així quedaria · revisa i desa</div>
+          <div class="row"><b>Macarrons de la iaia</b><span>tota la família</span></div>
+          <div class="row"><span>Macarrons</span><span>400 g</span></div>
+          <div class="row"><span>Tomàquet triturat</span><span>2 llaunes</span></div>
+          <div class="row"><span>Carn picada</span><span>300 g</span></div>
+          <div class="row"><span>Ceba</span><span>1</span></div>
+          <div class="row"><span>Formatge ratllat</span><span>1 bossa</span></div>
+          <div class="tags" style="margin:8px 0"><span class="tag type">Pasta</span><span class="tag type">Carn</span></div>
+          <div class="mic" style="margin:4px 0 0"><span class="btn">Descartar</span><span class="btn dark">Desar recepta</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2 class="sub">Rebost i productes</h2>
+
+<!-- ============ REBOST I PRODUCTES ============ -->
+<div class="win">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">raspi.local/rebost</span></div>
+  <div class="app">
+    <div class="nav"><span>Planificar</span><span>Receptari</span><span class="on">Rebost i productes</span><span>Tasques</span><span class="right">sessió Esclat ✓ activa</span></div>
+
+    <div class="rcols">
+      <div class="panel">
+        <h3>Rebost <span>es repassa cada diumenge en planificar</span></h3>
+        <div class="pitem"><span>Oli d'oliva</span><span class="when">ingredient</span></div>
+        <div class="pitem"><span>Sal</span><span class="when">ingredient</span></div>
+        <div class="pitem"><span>All</span><span class="when">ingredient</span></div>
+        <div class="pitem"><span>Pebre</span><span class="when">ingredient</span></div>
+        <div class="pitem"><span>Vinagre</span><span class="when">ingredient</span></div>
+        <div class="pitem"><span>Farina</span><span class="when">ingredient</span></div>
+        <div class="pitem"><span>Paper de cuina</span><span class="when">casa</span></div>
+        <div class="pitem"><span>Rentaplats (pastilles)</span><span class="when">casa</span></div>
+        <div class="search" style="margin:10px 0 0">+ Afegir al rebost…</div>
+        <p style="font-size:10.5px;color:var(--muted);margin:10px 0 0">Les coses del rebost mai no surten soles a la compra, encara que una recepta les faci servir. Cada diumenge, a Planificar, n'apareix la llista perquè marqueu el que s'ha acabat.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Ingredient → producte de l'Esclat <span>es tria una vegada i queda recordat</span></h3>
+        <table class="map">
+          <tr><th>Ingredient</th><th>El vostre producte</th><th>Quantitat per unitat</th><th></th></tr>
+          <tr class="pick"><td>Bacon a daus</td><td><span class="thumb"></span>⚠ Per triar · 3 opcions trobades</td><td>—</td><td><span class="link">Triar</span></td></tr>
+          <tr><td>Llenties cuites</td><td><span class="thumb"></span>Llentia pardina cuita Bonpreu</td><td>pot 400 g</td><td><span class="link">Canviar</span></td></tr>
+          <tr><td>Tonyina</td><td><span class="thumb"></span>Tonyina en oli d'oliva pack 3</td><td>3 llaunes</td><td><span class="link">Canviar</span></td></tr>
+          <tr><td>Ous</td><td><span class="thumb"></span>Ous camperols L</td><td>12 u.</td><td><span class="link">Canviar</span></td></tr>
+          <tr><td>Llet sencera</td><td><span class="thumb"></span>Llet sencera 1 L</td><td>1 L</td><td><span class="link">Canviar</span></td></tr>
+          <tr><td>Pastanaga</td><td><span class="thumb"></span>Pastanaga bossa 1 kg</td><td>1 kg</td><td><span class="link">Canviar</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div><b>Receptes simples</b> — Cada recepta només té el nom, el tipus i els ingredients amb quantitats. També guarda l'historial de quan l'heu cuinada, que s'apunta sol quan surt al menú. No hi ha passos ni notes. Una recepta sense ingredients (com "Truita de la Iaia") es pot posar al menú, però no afegeix res a la compra.</div>
+  <div><b>Etiquetes de tipus</b> — Llegum, verdura, peix, carn, ou, pasta i arròs: les mateixes paraules de l'Escola. Així el planificador us pot dir quines receptes complementen el dinar de l'escola de cada dia.</div>
+  <div><b>Nova recepta</b> — L'escriviu o l'enganxeu tal com us surti, o hi enganxeu l'enllaç d'una recepta web. Amb "Endreçar" es converteix en ingredients amb quantitats, i la reviseu abans de desar-la. No es desa res sense que ho confirmeu.</div>
+  <div><b>Quantitats</b> — Cada recepta té les quantitats per a tota la família, i la compra les fa servir sempre igual, encara que algú mengi fora.</div>
+  <div><b>Productes</b> — El primer cop que surt un ingredient, la web el cerca a l'Esclat i us mostra les opcions perquè en trieu una. Des de llavors la llista ja surt amb el producte exacte i la quantitat arrodonida a pots o paquets.</div>
+</div>
+
+</body>
+</html>

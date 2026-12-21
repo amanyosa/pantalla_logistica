@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificació setmanal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dots: #555555;
+    --dark: #4a4a4a;
+    --accent: #c0392b;
+    --warn-bg: #fdf1e7;
+    --ella: #3e9b4f;   /* Pere */
+    --jo: #e8742c;     /* Anna */
+    --bg: #d9d9d9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 48px; background: var(--bg); color: var(--ink);
+    font: 400 13px/1.35 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  h1.doc { max-width: 1440px; margin: 0 auto 6px; font-size: 18px; color: var(--ink-strong); }
+  p.doc { max-width: 1440px; margin: 0 auto 20px; color: #6b6b6b; }
+
+  /* finestra de navegador d'ordinador */
+  .win { max-width: 1440px; margin: 0 auto; border-radius: 10px; overflow: hidden;
+         box-shadow: 0 20px 50px rgba(0,0,0,.2); background: var(--page); }
+  .chrome { height: 34px; background: #ececec; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+  .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #cfcfcf; }
+  .chrome .url { margin-left: 16px; background: #fff; border-radius: 6px; padding: 3px 12px; font-size: 11px; color: var(--muted); }
+  .app { padding: 18px 22px 22px; }
+
+  /* capçalera + passos */
+  .nav { display: flex; gap: 4px; margin-bottom: 14px; text-transform: uppercase; font-size: 11px; font-weight: 500; }
+  .nav span { padding: 8px 14px; background: var(--card); }
+  .nav span.on { background: var(--dark); color: #fff; }
+  .top { display: flex; align-items: center; gap: 18px; text-transform: uppercase; margin-bottom: 14px; }
+  .top h2 { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink-strong); }
+  .top .range { color: var(--muted); font-size: 12px; }
+  .steps { margin-left: auto; display: flex; gap: 4px; font-size: 11px; font-weight: 500; }
+  .steps span { padding: 7px 12px; background: var(--card); }
+  .steps span.done { color: var(--muted); }
+  .steps span.on { background: var(--dark); color: #fff; }
+  .legend { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; display: inline-block; margin-left: 6px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+
+  /* graella setmanal editable */
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 8px; row-gap: 8px; }
+  .dh { background: var(--head); padding: 8px 4px; text-align: center; text-transform: uppercase; font-weight: 700; font-size: 13px; }
+  .dh small { display: block; font-weight: 400; font-size: 10px; color: var(--muted); }
+  .dh.fest { background: var(--dark); color: #fff; }
+  .dh.fest small { color: #ddd; }
+  .card { background: var(--card); padding: 7px; text-transform: uppercase; position: relative; min-height: 0; }
+  .school { font-size: 9.5px; line-height: 1.3; min-height: 38px; }
+  .school b { font-weight: 500; }
+  .slot { margin: 6px 0; }
+  .slot .lbl { font-size: 9px; color: var(--muted); letter-spacing: .06em; margin-bottom: 2px; }
+  .field { background: #fff; border: 1.5px solid transparent; min-height: 44px; padding: 6px; font-size: 11.5px;
+           display: flex; align-items: center; justify-content: center; text-align: center; }
+  .field.empty { border: 1.5px dashed #c8c8c8; color: var(--muted); font-size: 10px; background: transparent; }
+  .field.active { border-color: var(--dark); justify-content: flex-start; text-align: left; }
+  .field.active::after { content: ""; width: 1px; height: 14px; background: var(--ink); margin-left: 1px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .field .rec { display: block; font-size: 8.5px; color: var(--muted); margin-top: 2px; }
+  .field.linked { flex-direction: column; }
+  .dotted { border-top: 3px dotted var(--dots); margin: 0 -7px; }
+
+  /* desplegable de receptes */
+  .dropdown { position: absolute; left: 4px; right: -70px; top: 100%; z-index: 5; background: #fff;
+              box-shadow: 0 8px 24px rgba(0,0,0,.18); text-transform: none; font-size: 11.5px; }
+  .dropdown .hint { padding: 7px 10px; font-size: 10px; background: var(--card); color: var(--ink); }
+  .dropdown .opt { padding: 7px 10px; border-top: 1px solid #eee; display: flex; justify-content: space-between; gap: 6px; }
+  .dropdown .opt.sel { background: #f6f6f6; }
+  .dropdown .opt em { font-style: normal; font-size: 9.5px; color: var(--muted); white-space: nowrap; }
+  .dropdown .opt b { font-weight: 600; }
+  .dropdown .new { padding: 7px 10px; border-top: 1px solid #eee; color: var(--muted); }
+
+  /* logística (iCloud, només lectura) */
+  .log { display: flex; flex-direction: column; gap: 6px; text-align: center; font-size: 10.5px; min-height: 150px; }
+  .log .t { font-weight: 700; }
+  .jo { color: var(--jo); }
+  .ella { color: var(--ella); }
+  .warn { background: var(--warn-bg); color: var(--jo); font-size: 9.5px; padding: 4px; text-transform: none; }
+  .rowlabel { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline;
+              font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 4px; }
+  .rowlabel span { font-weight: 400; font-size: 10px; color: var(--muted); text-transform: none; }
+
+  /* tasques de la setmana */
+  .tasks { margin-top: 14px; background: var(--card); padding: 10px 12px; }
+  .tasks h3, .side h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
+  .tasks h3 span, .side h3 span { font-size: 10px; font-weight: 400; color: var(--muted); text-transform: none; }
+  .tlist { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tchip { background: #fff; padding: 5px 9px; font-size: 11px; text-transform: uppercase; display: flex; gap: 6px; align-items: center; }
+  .tchip .x { color: var(--muted); font-size: 10px; }
+  .tchip.add { background: transparent; border: 1.5px dashed #c8c8c8; color: var(--muted); }
+
+  /* llista de la compra */
+  .side { background: var(--card); padding: 12px 14px; display: flex; flex-direction: column; }
+  .shop-add { background: #fff; padding: 7px 9px; font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .sec { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin: 10px 0 3px; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 5px 0; border-bottom: 1px solid #e3e3e3; font-size: 11.5px; }
+  .item .q { font-weight: 500; white-space: nowrap; }
+  .item small { grid-column: 1 / -1; font-size: 9.5px; color: var(--muted); }
+  .item small.ok::before { content: "✓ "; }
+  .item small.pick { color: var(--jo); }
+  .item small.pick::before { content: "⚠ "; }
+  .pantry-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .pc { font-size: 10.5px; padding: 4px 8px; background: #fff; text-transform: uppercase; color: var(--muted); }
+  .pc.on { background: var(--dark); color: #fff; }
+  .pantry { margin-top: 10px; font-size: 10px; color: var(--muted); background: #fff; padding: 6px 8px; }
+  .send { margin-top: 12px; background: var(--dark); color: #fff; text-align: center; padding: 11px; font-weight: 500; font-size: 12px; text-transform: uppercase; }
+  .send small { display: block; font-weight: 400; font-size: 10px; color: #ccc; text-transform: none; }
+
+  .notes { max-width: 1440px; margin: 24px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .notes div { background: #fff; padding: 12px 14px; font-size: 13px; }
+  .notes b { color: var(--ink-strong); }
+
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .steps { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="doc">Wireframe · Mode diumenge al vespre (ordinador)</h1>
+<p class="doc">Planificació de la setmana 44 des de l'ordinador, com feu ara. És la mateixa web de la pantalla, oberta al navegador. Captura a mig fer: dilluns i dimarts ja estan omplerts, i ara s'escriu el sopar de dimecres.</p>
+
+<div class="win">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">raspi.local/planificar</span></div>
+  <div class="app">
+    <div class="nav"><span class="on">Planificar</span><span>Receptari</span><span>Rebost i productes</span><span>Tasques</span></div>
+
+    <div class="top">
+      <h2>Setmana 44</h2>
+      <span class="range">27 oct – 2 nov</span>
+      <span class="legend"><i class="sw" style="background:var(--ella)"></i>Pere <i class="sw" style="background:var(--jo)"></i>Anna</span>
+      <div class="steps">
+        <span class="done">1 · Agenda ✓</span>
+        <span class="on">2 · Menú</span>
+        <span>3 · Tasques</span>
+        <span>4 · Compra</span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="grid">
+          <div class="dh">Dilluns<small>27</small></div>
+          <div class="dh">Dimarts<small>28</small></div>
+          <div class="dh">Dimecres<small>29</small></div>
+          <div class="dh">Dijous<small>30</small></div>
+          <div class="dh">Divendres<small>31</small></div>
+          <div class="dh fest">Dissabte<small>1 · Tots Sants</small></div>
+          <div class="dh">Diumenge<small>2</small></div>
+
+          <div class="rowlabel">Menú <span>l'indicació de l'Escola és fixa cada setmana</span></div>
+
+          <!-- dl -->
+          <div class="card">
+            <div class="school"><b>Escola:</b> lliure</div>
+            <div class="slot"><div class="lbl">Dinar</div><div class="field linked">Amanida cigrons tonyina<span class="rec">📖 recepta</span></div></div>
+            <div class="dotted"></div>
+            <div class="slot"><div class="lbl">Sopar</div><div class="field linked">Truita Iaia<span class="rec">📖 recepta</span></div></div>
+          </div>
+          <!-- dt -->
+          <div class="card">
+            <div class="school"><b>Escola:</b> verdura + prot + làctic</div>
+            <div class="slot"><div class="lbl">Dinar</div><div class="field linked">Mongeta verda ous durs<span class="rec">📖 recepta</span></div></div>
+            <div class="dotted"></div>
+            <div class="slot"><div class="lbl">Sopar</div><div class="field">Entrepans</div></div>
+          </div>
+          <!-- dc: editant -->
+          <div class="card">
+            <div class="school"><b>Escola:</b> llegum o verdura + prot + fruita</div>
+            <div class="slot"><div class="lbl">Dinar</div><div class="field linked">Llenties saltejades bacon<span class="rec">📖 recepta</span></div></div>
+            <div class="dotted"></div>
+            <div class="slot" style="position:relative"><div class="lbl">Sopar</div><div class="field active">cre</div>
+              <div class="dropdown">
+                <div class="hint">Avui l'escola fa llegum o verdura → per sopar va bé peix o ou</div>
+                <div class="opt sel"><span><b>Cre</b>ma de carbassa + salsitxes</span><em>verdura · prot</em></div>
+                <div class="opt"><span><b>Cre</b>ma de verdures + ou</span><em>verdura · ou</em></div>
+                <div class="opt"><span><b>Cre</b>pes salades de pernil</span><em>ràpid</em></div>
+                <div class="new">+ Escriure "cre" sense recepta</div>
+              </div>
+            </div>
+          </div>
+          <!-- dj -->
+          <div class="card">
+            <div class="school"><b>Escola:</b> pasta + verdura o prot + làctic</div>
+            <div class="slot"><div class="lbl">Dinar</div><div class="field empty">+ plat</div></div>
+            <div class="dotted"></div>
+            <div class="slot"><div class="lbl">Sopar</div><div class="field empty">+ plat</div></div>
+          </div>
+          <!-- dv -->
+          <div class="card">
+            <div class="school"><b>Escola:</b> arròs cereal + proteïna + fruita</div>
+            <div class="slot"><div class="lbl">Dinar</div><div class="field empty">+ plat</div></div>
+            <div class="dotted"></div>
+            <div class="slot"><div class="lbl">Sopar</div><div class="field empty">+ plat</div></div>
+          </div>
+          <!-- ds -->
+          <div class="card">
+            <div class="school">Festiu</div>
+            <div class="slot"><div class="lbl">Dinar</div><div class="field">Dinar a cal avi Joan</div></div>
+            <div class="dotted"></div>
+            <div class="slot"><div class="lbl">Sopar</div><div class="field empty">+ plat</div></div>
+          </div>
+          <!-- dg -->
+          <div class="card">
+            <div class="school"></div>
+            <div class="slot"><div class="lbl">Dinar</div><div class="field empty">+ plat</div></div>
+            <div class="dotted"></div>
+            <div class="slot"><div class="lbl">Sopar</div><div class="field empty">+ plat</div></div>
+          </div>
+
+          <div class="rowlabel">Agenda <span>del calendari d'iCloud · per canviar-la, obriu Calendari · ⟳ fa 1 min</span></div>
+
+          <div class="card log">
+            <span class="jo">Anna porta nens</span>
+            <span class="ella"><span class="t">16:00</span> Pere recull N+J</span>
+          </div>
+          <div class="card log">
+            <span class="jo">Anna porta nens</span>
+            <span><span class="t">17:30</span> Natació</span>
+          </div>
+          <div class="card log">
+            <span class="jo">Anna porta nens</span>
+            <span>Iaia recull Nil</span>
+            <span class="ella"><span class="t">16:00</span> Pere recull N+J</span>
+          </div>
+          <div class="card log">
+            <span class="jo">Anna porta nens</span>
+            <span><span class="t">19:30</span> Bateria</span>
+          </div>
+          <div class="card log">
+            <span class="jo">Anna porta nens</span>
+            <span><span class="t">16:00</span> Àvia Rosa · Nil</span>
+          </div>
+          <div class="card log">
+            <span>Tots Sants</span>
+            <span><span class="t">14:00</span> Avi Joan</span>
+          </div>
+          <div class="card log">
+            <span>Nil fora</span>
+          </div>
+        </div>
+
+        <div class="tasks">
+          <h3>Tasques de la setmana <span>novembre · setmana 1, de la plantilla del trimestre · arrossegueu per canviar-ne el responsable</span></h3>
+          <div class="tlist">
+            <span class="tchip ella">Netejar kettle <span class="x">✕</span></span>
+            <span class="tchip ella">Neteja catifa lavabo <span class="x">✕</span></span>
+            <span class="tchip ella">Fer cereals Nostres <span class="x">✕</span></span>
+            <span class="tchip jo">Netejar roomba <span class="x">✕</span></span>
+            <span class="tchip jo">Rentar tovalloles <span class="x">✕</span></span>
+            <span class="tchip jo">Cantimplores <span class="x">✕</span></span>
+            <span class="tchip jo">Fer iogurts <span class="x">✕</span></span>
+            <span class="tchip jo">Amanida pastanagues <span class="x">✕</span></span>
+            <span class="tchip">Pendent: Netejar forn (puntual)</span>
+            <span class="tchip add">+ Afegir tasca</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- llista de la compra -->
+      <aside class="side">
+        <h3>Llista de la compra <span>es va omplint sola</span></h3>
+        <div class="shop-add">+ Afegir a mà (el que heu apuntat a la llibreta)</div>
+
+        <div class="sec">Fruita i verdura</div>
+        <div class="item"><span>Tomàquets</span><span class="q">500 g</span><small class="ok">Tomàquet d'amanida · granel</small></div>
+        <div class="item"><span>Mongeta verda</span><span class="q">400 g</span><small class="ok">Mongeta verda plana</small></div>
+        <div class="item"><span>Pastanagues</span><span class="q">1 kg</span><small class="ok">per a la tasca "Amanida pastanagues"</small></div>
+
+        <div class="sec">Carn, peix i ous</div>
+        <div class="item"><span>Ous</span><span class="q">12</span><small class="ok">Ous camperols L · 2 receptes</small></div>
+        <div class="item"><span>Bacon</span><span class="q">150 g</span><small class="pick">Tria el producte de l'Esclat (el primer cop)</small></div>
+
+        <div class="sec">Rebost</div>
+        <div class="item"><span>Cigrons cuits</span><span class="q">2 pots</span><small class="ok">Cigrons Bonpreu 400 g</small></div>
+        <div class="item"><span>Tonyina</span><span class="q">3 llaunes</span><small class="ok">Tonyina en oli d'oliva pack 3</small></div>
+        <div class="item"><span>Llenties</span><span class="q">500 g</span><small class="ok">Llentia pardina</small></div>
+
+        <div class="sec">Làctics</div>
+        <div class="item"><span>Llet sencera</span><span class="q">2 L</span><small class="ok">per a la tasca "Fer iogurts"</small></div>
+
+        <div class="sec">Afegit a mà</div>
+        <div class="item"><span>Piles AA</span><span class="q">1</span><small class="ok">de la llibreta</small></div>
+
+        <div class="sec">Del rebost, què s'ha acabat?</div>
+        <div class="pantry-list">
+          <span class="pc on">✓ Oli d'oliva</span><span class="pc">Sal</span><span class="pc">All</span><span class="pc">Pebre</span>
+          <span class="pc">Vinagre</span><span class="pc">Farina</span><span class="pc on">✓ Pastilles rentaplats</span><span class="pc">Paper de cuina</span>
+        </div>
+
+        <div class="send">Enviar a la llista de l'Esclat<small>es crearà la llista "Setmana 44" · 10 productes · 1 per triar</small></div>
+      </aside>
+    </div>
+
+  </div>
+</div>
+
+<div class="notes">
+  <div><b>Quatre passos, una sola pantalla</b> — Agenda → Menú → Tasques → Compra. Els passos de dalt només marquen per on aneu. Tot es veu alhora i es pot tocar en qualsevol ordre.</div>
+  <div><b>Menú</b> — Cada setmana comença en blanc. Escriviu a la casella i se us suggereixen receptes del receptari. Si n'hi trieu una, la casella queda enllaçada (📖) i els ingredients passen a la compra. També s'hi pot escriure text lliure ("Entrepans"), que no afegeix res a la llista. Mentre escriviu, al costat apareix l'indicació de l'Escola d'aquell dia.</div>
+  <div><b>Agenda</b> — Només lectura des d'iCloud, per repassar-la. Sense avisos automàtics: els forats els veieu vosaltres. Els festius s'hi marquen.</div>
+  <div><b>Tasques</b> — Surten soles de la plantilla del trimestre, que en aquest cas toca la setmana 1 de novembre. Es poden treure, canviar de responsable o afegir-n'hi. Les tasques de cuina ("Fer iogurts", "Amanida pastanagues") també afegeixen els seus ingredients a la compra.</div>
+  <div><b>Compra</b> — Se sumen les quantitats de tots els plats, sense les coses del rebost. A sota, la llista del rebost per marcar amb un toc el que s'ha acabat: el que marqueu s'afegeix a la compra. Cada ingredient recorda el vostre producte de l'Esclat i, el primer cop, us demana que el trieu. El botó crea la llista al vostre compte. La comanda la feu vosaltres a l'Esclat. Durant la setmana, el que s'acaba es continua apuntant a la llibreta, i el diumenge es passa aquí amb "Afegir a mà". Ja ho passarem a digital quan el sistema estigui consolidat.</div>
+</div>
+
+</body>
+</html>

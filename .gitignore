@@ -1,0 +1,13 @@
+# Dades i fitxers de la Raspberry
+pantalla.db
+pantalla.db-*
+copia.estat
+copia.log
+__pycache__/
+.DS_Store
+# Credencials d'iCloud: nomes a la Raspberry
+icloud.json
+# Dades d'aquesta casa (vegeu dades_exemple.py, desplega.sh i CLAUDE.md)
+dades_casa.py
+desplega.local
+CLAUDE.local.md

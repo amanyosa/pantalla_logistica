@@ -1,0 +1,19 @@
+# Servei d'usuari (systemctl --user) perque desplega.sh el pugui reiniciar
+# sense sudo. Cal "sudo loginctl enable-linger <usuari>" una vegada perque arrenqui
+# amb la Raspberry encara que ningu hi hagi entrat.
+[Unit]
+Description=Pantalla de casa
+
+[Service]
+Type=simple
+WorkingDirectory=%h/pantalla
+ExecStart=/usr/bin/python3 %h/pantalla/servidor.py \
+    --db %h/pantalla/pantalla.db \
+    --web %h/pantalla/web \
+    --port 8081
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

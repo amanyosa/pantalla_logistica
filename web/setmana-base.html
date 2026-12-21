@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setmana base · Pantalla de casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/linies.css">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dark: #4a4a4a;
+    --alerta: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 400 13px/1.35 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 1440px; margin: 0 auto; padding: 20px 16px 48px; }
+  input, button { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  .nav { display: flex; gap: 4px; margin-bottom: 14px; text-transform: uppercase; font-size: 11px; font-weight: 500; flex-wrap: wrap; }
+  .nav a, .nav span { padding: 8px 14px; background: var(--card); color: inherit; text-decoration: none; }
+  .nav .on { background: var(--dark); color: #fff; }
+
+  .top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink-strong); text-transform: uppercase; }
+  .top .explica { color: var(--muted); font-size: 12px; }
+  .llegenda { margin-left: auto; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; text-transform: uppercase; }
+  .llegenda i { width: 10px; height: 10px; display: inline-block; margin-left: 6px; }
+  .estat { font-size: 11px; color: var(--muted); min-width: 60px; text-align: right; }
+  .estat.error { color: var(--alerta); }
+
+  .graella { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 8px; row-gap: 8px; }
+  .dh { background: var(--head); padding: 8px 4px; text-align: center; text-transform: uppercase; font-weight: 700; font-size: 13px; }
+  .fila { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline;
+          font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 6px; }
+  .fila span { font-weight: 400; font-size: 10px; color: var(--muted); text-transform: none; }
+  .enx { width: 100%; min-width: 0; min-height: 40px; resize: none; font-family: inherit; line-height: 1.3; border: 1.5px solid transparent; background: var(--card); padding: 6px;
+         font-size: 10.5px; text-transform: uppercase; text-align: center; }
+  .enx:placeholder-shown { background: none; border: 1.5px dashed #c8c8c8; }
+  .enx:focus { outline: none; border-color: var(--dark); background: #fff; }
+  .enx::placeholder { color: var(--muted); }
+  .linies { background: var(--card); padding: 6px; min-height: 120px; }
+
+  @media (max-width: 1100px) { .graella { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="/">Tauleta</a><a href="/planificar.html">Planificar</a><a href="/tasques.html">Tasques</a><span class="on">Setmana base</span><a href="/configuracio.html">Configuració</a></div>
+
+  <div class="top">
+    <h1>Setmana base</h1>
+    <span class="explica">El que es repeteix cada setmana. La logística es copia a cada setmana nova i es retoca a Planificar; els canvis d'aquí no toquen les setmanes ja obertes.</span>
+    <span class="llegenda" id="llegenda"></span>
+    <span class="estat" id="estat"></span>
+  </div>
+
+  <div class="graella" id="graella">Carregant…</div>
+</main>
+
+<script src="/linies.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const DIES = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge"];
+let B = null;                                      // ultima resposta de /api/setmana-base
+
+function el(etiqueta, classe, text) {
+  const e = document.createElement(etiqueta);
+  if (classe) e.className = classe;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function avisa(text, error) {
+  $("estat").textContent = text;
+  $("estat").className = "estat" + (error ? " error" : "");
+}
+
+async function envia(cami, cos) {
+  avisa("Desant…");
+  try {
+    const r = await fetch(cami, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cos) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "error");
+    avisa("Desat");
+    return d;
+  } catch (e) {
+    avisa("No s'ha pogut desar: " + e.message, true);
+    return null;
+  }
+}
+
+async function carrega() {
+  try {
+    B = await (await fetch("/api/setmana-base", { cache: "no-store" })).json();
+    pinta();
+  } catch (e) {
+    avisa("No es pot connectar amb la Raspberry", true);
+  }
+}
+
+function linia(l, dia) {
+  return liniaEditable(l, {
+    persones: B.persones,
+    desa: (cos) => envia("/api/setmana-base/linia", { ...cos, dia }),
+    treu: async () => { if (await envia("/api/setmana-base/esborra", { id: l.id })) carrega(); },
+  });
+}
+
+function pinta() {
+  const ll = $("llegenda");
+  ll.innerHTML = "";
+  for (const p of Object.values(B.persones)) { const i = el("i"); i.style.background = p.color; ll.append(i, p.nom); }
+  const i = el("i"); i.style.background = "var(--head)"; ll.append(i, "Altres");
+
+  const g = $("graella");
+  g.innerHTML = "";
+  for (const nom of DIES) g.append(el("div", "dh", nom));
+
+  const fe = el("div", "fila", B.escola + " ");
+  fe.append(el("span", null, "el menú del menjador de cada dia · es veu a Planificar i a la tauleta"));
+  g.append(fe);
+  B.menu_escola.forEach((text, dia) => {
+    const i = el("textarea", "menu-escola");
+    i.rows = 2;
+    i.value = text;
+    i.placeholder = "—";
+    i.onchange = () => envia("/api/setmana-base/escola", { dia, text: i.value });
+    i.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } };
+    g.append(i);
+  });
+
+  const fl = el("div", "fila", "Logística ");
+  fl.append(el("span", null, "hora (opcional) · què · qui: toqueu la inicial per canviar-la (A, M o cap, en gris)"));
+  g.append(fl);
+  B.dies.forEach((linies, dia) => {
+    const c = el("div", "linies");
+    for (const l of linies) c.append(linia(l, dia));
+    c.append(botoAfegir(c, () => linia({ hora: null, text: "", persona: null }, dia)));
+    g.append(c);
+  });
+}
+
+carrega();
+</script>
+</body>
+</html>

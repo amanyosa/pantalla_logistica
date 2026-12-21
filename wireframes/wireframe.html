@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla de casa</title>
+<style>
+  :root {
+    --bg: #e9e9e6;
+    --frame: #1d1d1b;
+    --screen: #fafaf8;
+    --ink: #2b2b2a;
+    --muted: #8a8a86;
+    --line: #c9c9c4;
+    --fill: #efefeb;
+    --today: #fff6cc;
+    --note: #d6336c;
+    /* colors per persona (només com a marca, és un wireframe) */
+    --p1: #4c6ef5; --p2: #12b886; --p3: #f59f00; --p4: #ae3ec9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 48px;
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.35 -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  }
+  h1.doc { max-width: 1194px; margin: 0 auto 6px; font-size: 18px; }
+  p.doc { max-width: 1194px; margin: 0 auto 20px; color: var(--muted); }
+
+  /* marc de tauleta (iPad 11" apaïsat: 1194×834) */
+  .tablet {
+    width: 1194px; max-width: 100%; aspect-ratio: 1194 / 834;
+    margin: 0 auto; padding: 22px; border-radius: 36px;
+    background: var(--frame); box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  }
+  .screen {
+    height: 100%; border-radius: 16px; background: var(--screen);
+    display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  }
+
+  /* capçalera */
+  header {
+    display: flex; align-items: center; gap: 24px;
+    padding: 14px 22px; border-bottom: 1px solid var(--line);
+  }
+  .clock { font-size: 40px; font-weight: 300; letter-spacing: -1px; }
+  .date { font-size: 16px; }
+  .date b { display: block; font-size: 20px; }
+  .weather { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .ph { background: var(--fill); border: 1px dashed var(--line); border-radius: 8px;
+        color: var(--muted); display: grid; place-items: center; font-size: 11px; }
+  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+
+  /* tres columnes */
+  main {
+    display: grid; grid-template-columns: 1.25fr 1.15fr .9fr; gap: 14px;
+    padding: 14px; min-height: 0;
+  }
+  .panel {
+    border: 1.5px solid var(--ink); border-radius: 12px; padding: 12px 14px;
+    display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative;
+  }
+  .panel > :not(.n) { flex-shrink: 0; }
+  .panel-body { overflow: hidden; flex: 1 1 auto !important; min-height: 0; }
+  .panel h2 {
+    margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel h2 .src { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0;
+                   font-size: 11px; color: var(--muted); }
+  .btn { border: 1.5px solid var(--ink); border-radius: 8px; padding: 6px 10px; font-size: 12px;
+         background: #fff; text-align: center; white-space: nowrap; }
+  .btn.primary { background: var(--ink); color: #fff; }
+
+  /* anotacions de wireframe */
+  .n { position: absolute; top: -11px; right: -11px; width: 22px; height: 22px; border-radius: 50%;
+       background: var(--note); color: #fff; font-size: 12px; font-weight: 700;
+       display: grid; place-items: center; z-index: 2; }
+
+  /* AGENDA */
+  .day { margin-bottom: 10px; }
+  .day-h { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px;
+           display: flex; justify-content: space-between; }
+  .day.today .day-h { color: var(--ink); }
+  .ev { display: grid; grid-template-columns: 52px 4px 1fr auto; gap: 8px; align-items: center;
+        padding: 5px 0; border-bottom: 1px solid var(--fill); }
+  .ev .t { font-variant-numeric: tabular-nums; font-size: 13px; }
+  .ev .bar { height: 26px; border-radius: 2px; }
+  .ev .what b { display: block; font-weight: 600; }
+  .ev .what span { font-size: 12px; color: var(--muted); }
+  .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; color: var(--muted); }
+  .now-line { border-top: 2px solid var(--note); margin: 2px 0; position: relative; }
+  .now-line::before { content: "ara"; position: absolute; left: 0; top: -9px; background: var(--screen);
+                      color: var(--note); font-size: 10px; padding-right: 4px; }
+  .allday { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--fill); }
+
+  /* MENÚ */
+  .today-meal { background: var(--today); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .today-meal .row { display: grid; grid-template-columns: 52px 1fr; gap: 6px; margin-bottom: 4px; }
+  .today-meal .lbl { font-size: 11px; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+  .today-meal .dish { font-weight: 600; }
+  .prep { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d8c97a; font-size: 12px; }
+  .prep b { display: block; margin-bottom: 3px; font-size: 11px; text-transform: uppercase; }
+  .prep li { margin: 2px 0; }
+  .prep ul { margin: 0; padding-left: 16px; }
+  table.week { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.week th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 3px 4px; }
+  table.week td { padding: 4px; border-top: 1px solid var(--fill); vertical-align: top; }
+  table.week td:first-child { width: 34px; font-weight: 700; }
+  table.week tr.is-today td { background: var(--today); }
+  table.week tr.past td { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+  .menu-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
+  .menu-actions .btn { flex: 1 1 0; min-width: 0; white-space: normal; }
+
+  /* TASQUES */
+  .add { display: flex; gap: 6px; margin-bottom: 8px; }
+  .add .ph { flex: 1; height: 32px; justify-items: start; padding-left: 10px; }
+  .filters { display: flex; gap: 6px; margin-bottom: 8px; }
+  .filters span { font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); }
+  .filters span.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .task { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center;
+          padding: 7px 0; border-bottom: 1px solid var(--fill); }
+  .box { width: 20px; height: 20px; border: 1.5px solid var(--ink); border-radius: 5px; }
+  .task.done { color: var(--muted); text-decoration: line-through; }
+  .task.done .box { background: var(--ink); }
+  .task small { display: block; font-size: 11px; color: var(--muted); text-decoration: none; }
+  .task small.late { color: var(--note); }
+  .who { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700;
+         display: grid; place-items: center; }
+  .group-h { font-size: 11px; color: var(--muted); text-transform: uppercase; margin: 8px 0 2px; }
+
+  footer {
+    display: flex; gap: 18px; align-items: center; padding: 8px 22px;
+    border-top: 1px solid var(--line); font-size: 11px; color: var(--muted);
+  }
+  footer .sp { margin-left: auto; }
+
+  /* llegenda d'anotacions sota la tauleta */
+  .notes { max-width: 1194px; margin: 24px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .notes div { background: #fff; border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+  .notes b { color: var(--note); }
+
+  @media (max-width: 900px) {
+    .tablet { aspect-ratio: auto; padding: 10px; border-radius: 20px; }
+    main { grid-template-columns: 1fr; }
+    header { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="doc">Wireframe · Pantalla d'organització de casa</h1>
+<p class="doc">Tauleta apaïsada (iPad 11", 1194×834) penjada a la paret o a la cuina. Tot visible d'un cop d'ull, sense navegar. Els números en rosa remeten a les notes de sota.</p>
+
+<div class="tablet">
+  <div class="screen">
+
+    <header>
+      <div class="clock">18:42</div>
+      <div class="date"><b>Divendres 23</b>octubre 2026</div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--p1)"></i>Mama</span>
+        <span><i class="dot" style="background:var(--p2)"></i>Papa</span>
+        <span><i class="dot" style="background:var(--p3)"></i>Nen 1</span>
+        <span><i class="dot" style="background:var(--p4)"></i>Nen 2</span>
+      </div>
+      <div class="weather">
+        <div class="ph" style="width:34px;height:34px">☁︎</div>
+        <div><b>17°</b> <span style="color:var(--muted)">/ 11° · pluja demà</span></div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1 · AGENDA -->
+      <section class="panel">
+        <span class="n">1</span>
+        <h2>Agenda <span class="src">iCloud · Feina, Escola, Família</span></h2>
+        <div class="panel-body">
+
+        <div class="day today">
+          <div class="day-h"><span>AVUI · DIVENDRES</span><span>3 restants</span></div>
+          <div class="ev"><span class="t" style="color:var(--muted)">08:30</span><span class="bar" style="background:var(--p3);opacity:.35"></span><span class="what" style="color:var(--muted)"><b>Escola</b><span>fins a les 16:30</span></span><span class="tag">escola</span></div>
+          <div class="now-line"></div>
+          <div class="ev"><span class="t">19:00</span><span class="bar" style="background:var(--p4)"></span><span class="what"><b>Bàsquet</b><span>Poliesportiu · porta Papa</span></span><span class="tag">extraescolar</span></div>
+          <div class="ev"><span class="t">19:30</span><span class="bar" style="background:var(--p1)"></span><span class="what"><b>Trucada client</b><span>30 min</span></span><span class="tag">feina</span></div>
+          <div class="ev"><span class="t">21:00</span><span class="bar" style="background:var(--p2)"></span><span class="what"><b>Sopar amb amics</b><span>Casa de l'Eva</span></span><span class="tag">família</span></div>
+        </div>
+
+        <div class="day">
+          <div class="day-h"><span>DEMÀ · DISSABTE</span></div>
+          <div class="allday"><span class="chip">🎂 Aniversari àvia</span></div>
+          <div class="ev"><span class="t">10:00</span><span class="bar" style="background:var(--p3)"></span><span class="what"><b>Partit de futbol</b><span>Camp municipal</span></span><span class="tag">extraescolar</span></div>
+        </div>
+
+        <div class="day">
+          <div class="day-h"><span>DILLUNS 26</span></div>
+          <div class="allday"><span class="chip" style="background:#ffe3e3">📌 Portar autorització excursió (Nen 2)</span></div>
+          <div class="ev"><span class="t">08:00</span><span class="bar" style="background:var(--p1)"></span><span class="what"><b>Oficina</b><span>presencial</span></span><span class="tag">feina</span></div>
+          <div class="ev"><span class="t">17:30</span><span class="bar" style="background:var(--p3)"></span><span class="what"><b>Anglès</b><span>Acadèmia</span></span><span class="tag">extraescolar</span></div>
+        </div>
+
+        </div>
+        <div class="ph" style="height:28px;margin-top:8px">▾ fes lliscar per veure la resta de la setmana</div>
+      </section>
+
+      <!-- 2 · MENÚ -->
+      <section class="panel">
+        <span class="n">2</span>
+        <h2>Menú de la setmana <span class="src">setmana 43 · generat dg. 19/10</span></h2>
+
+        <div class="today-meal">
+          <div class="row"><span class="lbl">Sopar</span><span class="dish">Truita de patates + amanida verda</span></div>
+          <div class="row"><span class="lbl">Demà</span><span class="dish" style="font-weight:400">Dinar: macarrons gratinats · Sopar: crema de carbassa</span></div>
+          <div class="prep">
+            <b>🔪 Què cal fer avui a la cuina</b>
+            <ul>
+              <li>Treure el pollastre del congelador (per dissabte)</li>
+              <li>Coure la carbassa → crema per a 2 dies</li>
+              <li>Deixar llegums en remull (cigrons dilluns)</li>
+            </ul>
+          </div>
+        </div>
+
+        <table class="week">
+          <tr><th></th><th>Dinar</th><th>Sopar</th></tr>
+          <tr class="past"><td>Dl</td><td>Arròs a la cubana</td><td>Verdura i lluç</td></tr>
+          <tr class="past"><td>Dm</td><td>Llenties estofades</td><td>Pizza casolana</td></tr>
+          <tr class="past"><td>Dc</td><td>(menjador escola)</td><td>Crema de verdures + ou</td></tr>
+          <tr class="past"><td>Dj</td><td>(menjador escola)</td><td>Hamburgueses</td></tr>
+          <tr class="is-today"><td>Dv</td><td>(menjador escola)</td><td><b>Truita + amanida</b></td></tr>
+          <tr><td>Ds</td><td>Macarrons gratinats</td><td>Crema de carbassa</td></tr>
+          <tr><td>Dg</td><td>Pollastre al forn</td><td>Restes / pa amb tomàquet</td></tr>
+        </table>
+
+        <div class="menu-actions">
+          <span class="btn">🛒 Llista de la compra</span>
+          <span class="btn">↻ Canviar un plat</span>
+          <span class="btn primary">✨ Generar setmana vinent</span>
+        </div>
+      </section>
+
+      <!-- 3 · TASQUES -->
+      <section class="panel">
+        <span class="n">3</span>
+        <h2>Pendents <span class="src">7 obertes</span></h2>
+
+        <div class="add"><span class="ph">+ Afegir tasca…</span><span class="btn">🎤</span></div>
+        <div class="filters"><span class="on">Totes</span><span>Casa</span><span>Nens</span><span>Compra</span></div>
+
+        <div class="panel-body">
+        <div class="group-h">Avui</div>
+        <div class="task"><span class="box"></span><span>Signar autorització excursió<small class="late">vençuda ahir</small></span><span class="who" style="background:var(--p1)">M</span></div>
+        <div class="task"><span class="box"></span><span>Comprar regal àvia<small>avui</small></span><span class="who" style="background:var(--p2)">P</span></div>
+        <div class="task"><span class="box"></span><span>Posar rentadora<small>avui</small></span><span class="who" style="background:var(--muted)">·</span></div>
+
+        <div class="group-h">Aquesta setmana</div>
+        <div class="task"><span class="box"></span><span>Pagar quota bàsquet<small>dc. 29</small></span><span class="who" style="background:var(--p2)">P</span></div>
+        <div class="task"><span class="box"></span><span>Revisar deures de mates<small>dj. 30</small></span><span class="who" style="background:var(--p1)">M</span></div>
+        <div class="task"><span class="box"></span><span>Cita revisió ITV<small>sense data</small></span><span class="who" style="background:var(--muted)">·</span></div>
+
+        <div class="group-h">Fetes</div>
+        <div class="task done"><span class="box"></span><span>Recollir roba tintoreria</span><span class="who" style="background:var(--p2)">P</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>⟳ Calendari sincronitzat fa 2 min</span>
+      <span>Tasques ⟳ en directe</span>
+      <span class="sp">Mode nit a les 22:30 · pantalla atenuada</span>
+    </footer>
+
+  </div>
+</div>
+
+<div class="notes">
+  <div><b>① Agenda</b> — Llegeix els calendaris d'iCloud (Feina, Escola, cada nen) per CalDAV o per enllaç .ics públic. Color = persona, etiqueta = tipus. Avui + 3 dies, amb línia "ara". Els esdeveniments de tot el dia (excursions, aniversaris) surten com a xips a dalt.</div>
+  <div><b>② Menú</b> — Es genera cada diumenge (automàtic o amb el botó) tenint en compte l'agenda: dies de menjador escolar, sopars fora, nits amb extraescolars = plat ràpid. La caixa groga diu què cal preparar avui (descongelar, remull, cuinar per avançat). Botó per regenerar un sol plat i per treure la llista de la compra.</div>
+  <div><b>③ Pendents</b> — Llista compartida, tàctil: marcar fet amb un toc i afegir des de la tauleta o des del mòbil. Agrupat per urgència, inicial = qui se n'encarrega. Les vençudes en vermell.</div>
+</div>
+
+</body>
+</html>

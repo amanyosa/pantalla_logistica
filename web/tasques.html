@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasques · Pantalla de casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dark: #4a4a4a;
+    --alerta: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 400 13px/1.35 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 1440px; margin: 0 auto; padding: 20px 16px 48px; }
+  input, select, button { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  .nav { display: flex; gap: 4px; margin-bottom: 12px; text-transform: uppercase; font-size: 11px; font-weight: 500; flex-wrap: wrap; }
+  .nav a, .nav span { padding: 8px 14px; background: var(--card); color: inherit; text-decoration: none; }
+  .nav .on { background: var(--dark); color: #fff; }
+  .nav .llegenda { margin-left: auto; background: none; color: var(--muted); font-weight: 400; display: flex; align-items: center; gap: 6px; }
+  .nav .llegenda i { width: 10px; height: 10px; display: inline-block; margin-left: 6px; }
+  .subnav { display: flex; gap: 16px; margin-bottom: 16px; text-transform: uppercase; font-size: 11px; border-bottom: 1px solid var(--head); }
+  .subnav button { padding: 6px 0; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; text-transform: uppercase; }
+  .subnav button.on { color: var(--ink-strong); font-weight: 700; border-bottom-color: var(--dark); }
+  .error { background: var(--alerta); color: #fff; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; align-items: start; }
+  .panel { background: var(--card); padding: 12px 14px; }
+  .panel + .panel { margin-top: 12px; }
+  .panel h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .panel h3 span { font-size: 10px; font-weight: 400; color: var(--muted); text-transform: none; text-align: right; }
+  .nota { font-size: 10.5px; color: var(--muted); margin: 8px 0 0; }
+
+  /* plantilla */
+  table.tpl { width: 100%; border-collapse: collapse; }
+  table.tpl th { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 4px 6px; text-align: center; }
+  table.tpl th:first-child { text-align: left; }
+  table.tpl td { padding: 5px 6px; border-top: 1px solid #e3e3e3; text-align: center; vertical-align: middle; }
+  table.tpl td:first-child { text-align: left; }
+  .nom { width: 100%; border: 1px solid transparent; background: transparent; padding: 4px 6px; text-transform: uppercase; font-size: 12px; }
+  .nom:hover, .nom:focus { border-color: #cfcfcf; background: #fff; outline: none; }
+  .casella { width: 20px; height: 20px; border: 1.5px solid #cfcfcf; background: #fff; display: inline-block; vertical-align: middle; padding: 0; }
+  .variants { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .variants input { border: 1px solid #e3e3e3; background: #fff; padding: 3px 5px; font-size: 10.5px; min-width: 0; }
+  .variants input:disabled { background: transparent; border-color: transparent; }
+  .x { background: none; border: 0; color: var(--muted); font-size: 12px; padding: 2px 6px; }
+  .x:hover { color: var(--alerta); }
+
+  .qui { display: inline-flex; background: #fff; font-size: 10px; font-weight: 700; }
+  .qui button { border: 0; background: none; padding: 3px 7px; color: var(--muted); }
+
+  .afegir { display: flex; gap: 6px; margin-top: 8px; }
+  .afegir input { flex: 1; min-width: 0; border: 0; background: #fff; padding: 8px 10px; font-size: 12px; }
+  .afegir button { border: 0; background: var(--dark); color: #fff; padding: 6px 12px; font-size: 11px; text-transform: uppercase; }
+
+  /* llistes */
+  .item { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto auto; gap: 6px; align-items: center;
+          padding: 4px 0; border-bottom: 1px solid #e3e3e3; }
+  .item .nom { font-size: 11.5px; }
+  .item.feta .nom { text-decoration: line-through; opacity: .5; }
+  .item.feta .casella { background: currentColor; border-color: currentColor; }
+  .item select { border: 0; background: #fff; font-size: 10.5px; padding: 3px; }
+  .prog { height: 6px; background: #fff; margin: 0 0 8px; display: flex; }
+  .prog i { display: block; height: 100%; }
+
+  /* vista del trimestre */
+  .q { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .mes h4 { margin: 0 0 6px; font-size: 16px; text-transform: uppercase; color: var(--ink-strong); }
+  .wks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .wk { background: var(--card); padding: 6px 8px; font-size: 10.5px; text-transform: uppercase; }
+  .wk b { display: block; font-size: 11px; margin-bottom: 4px; }
+  .wk b span { font-weight: 400; color: var(--muted); text-transform: none; }
+  .wk.actual { box-shadow: inset 0 0 0 2px var(--dark); }
+  .wk.futura { background: #f8f8f8; }
+  .t { display: grid; grid-template-columns: 14px 1fr auto; gap: 5px; align-items: center; line-height: 1.2; padding: 2px 0; }
+  .t .casella { width: 12px; height: 12px; border-width: 1px; border-color: currentColor; }
+  .t.feta .nomt { text-decoration: line-through; opacity: .5; }
+  .t.feta .casella { background: currentColor; }
+  .t .x { padding: 0 2px; font-size: 10px; visibility: hidden; }
+  .t:hover .x { visibility: visible; }
+  .wk .afegir { margin-top: 4px; }
+  .wk .afegir input { padding: 4px 6px; font-size: 10.5px; }
+  .wk .afegir button { padding: 2px 8px; font-size: 10px; }
+
+  @media (max-width: 1100px) { .cols, .q { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav">
+    <a href="/">Tauleta</a><a href="/planificar.html">Planificar</a><span class="on">Tasques</span><a href="/setmana-base.html">Setmana base</a><a href="/configuracio.html">Configuració</a>
+    <span class="llegenda" id="llegenda"></span>
+  </div>
+  <div class="subnav">
+    <button id="tab-plantilla" class="on">Plantilla i llistes</button>
+    <button id="tab-trimestre">Trimestre</button>
+  </div>
+  <div class="error" id="error" hidden></div>
+  <div id="contingut">Carregant…</div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let D = null;              // ultim estat rebut de /api/tasques
+let pestanya = "plantilla";
+
+function el(etiqueta, classe, text) {
+  const e = document.createElement(etiqueta);
+  if (classe) e.className = classe;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+const color = (p) => (p && D.persones[p] ? D.persones[p].color : "#555555");
+
+// ---------------------------------------------------------- servidor
+
+async function envia(cami, cos) {
+  $("error").hidden = true;
+  try {
+    const r = await fetch(cami, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cos) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "error");
+    D = d;
+  } catch (e) {
+    $("error").textContent = "No s'ha pogut desar: " + e.message;
+    $("error").hidden = false;
+  }
+  pinta();
+}
+
+async function carrega() {
+  try {
+    D = await (await fetch("/api/tasques", { cache: "no-store" })).json();
+    pinta();
+  } catch (e) {
+    $("contingut").textContent = "No es pot connectar amb la Raspberry";
+  }
+}
+
+// ---------------------------------------------------------- peces
+
+function selectorQui(actual, canvia) {
+  const s = el("span", "qui");
+  const opcions = [...Object.entries(D.persones).map(([k, p]) => [k, p.nom[0], p.color]), [null, "—", "#555555"]];
+  for (const [valor, text, c] of opcions) {
+    const b = el("button", null, text);
+    b.type = "button";
+    if (valor === actual) { b.style.background = c; b.style.color = "#fff"; }
+    b.onclick = () => valor !== actual && canvia(valor);
+    s.append(b);
+  }
+  return s;
+}
+
+function campNom(valor, desa) {
+  const i = el("input", "nom");
+  i.value = valor;
+  i.onchange = () => (i.value.trim() ? desa(i.value.trim()) : (i.value = valor));
+  i.onkeydown = (e) => e.key === "Enter" && i.blur();
+  return i;
+}
+
+function casella(feta, canvia, c) {
+  const b = el("button", "casella");
+  b.type = "button";
+  b.style.color = c;
+  if (feta) b.style.background = c;
+  b.onclick = canvia;
+  return b;
+}
+
+function botoTreu(accio, pregunta) {
+  const b = el("button", "x", "✕");
+  b.type = "button";
+  b.title = "Treure";
+  b.onclick = () => (!pregunta || confirm(pregunta)) && accio();
+  return b;
+}
+
+function filaAfegir(placeholder, afegeix) {
+  const f = el("form", "afegir");
+  const i = el("input");
+  i.placeholder = placeholder;
+  const b = el("button", null, "Afegir");
+  f.append(i, b);
+  f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim()) afegeix(i.value.trim()); };
+  return f;
+}
+
+function progres(fetes) {
+  const p = el("div", "prog");
+  const total = fetes.length;
+  for (const persona of [...Object.keys(D.persones), null]) {
+    const n = fetes.filter((f) => f.feta && f.persona === persona).length;
+    if (!n) continue;
+    const i = el("i"); i.style.width = (100 * n / total) + "%"; i.style.background = color(persona);
+    p.append(i);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------- pestanya 1: plantilla i llistes
+
+function desaPlantilla(p, canvis) {
+  envia("/api/plantilla", { ...p, ...canvis });
+}
+
+function taulaPlantilla() {
+  const panel = el("div", "panel");
+  const h = el("h3", null, "Cada mes, setmana a setmana ");
+  h.append(el("span", null, "marqueu en quines setmanes del mes toca · s'aplica a partir de la setmana vinent"));
+  panel.append(h);
+  const t = el("table", "tpl");
+  t.innerHTML = "<tr><th>Tasca</th><th>Qui</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th style='text-align:left'>Nom diferent segons la setmana</th><th></th></tr>";
+  for (const p of D.plantilla) {
+    const tr = el("tr");
+    const c = color(p.persona);
+    const nom = campNom(p.nom, (v) => desaPlantilla(p, { nom: v }));
+    nom.style.color = c;
+    tr.append(el("td")); tr.lastChild.append(nom);
+    tr.append(el("td")); tr.lastChild.append(selectorQui(p.persona, (v) => desaPlantilla(p, { persona: v })));
+    for (const s of [1, 2, 3, 4]) {
+      const td = el("td");
+      const on = p.setmanes.includes(s);
+      td.append(casella(on, () => desaPlantilla(p, {
+        setmanes: on ? p.setmanes.filter((x) => x !== s) : [...p.setmanes, s],
+      }), c));
+      tr.append(td);
+    }
+    const tdv = el("td");
+    const v = el("div", "variants");
+    for (const s of [1, 2, 3, 4]) {
+      const i = el("input");
+      i.placeholder = "S" + s;
+      i.value = p.variants[s] || "";
+      i.disabled = !p.setmanes.includes(s);
+      i.onchange = () => desaPlantilla(p, { variants: { ...p.variants, [s]: i.value } });
+      v.append(i);
+    }
+    tdv.append(v);
+    tr.append(tdv);
+    tr.append(el("td")); tr.lastChild.append(botoTreu(() => envia("/api/plantilla/esborra", { id: p.id }),
+      `Treure "${p.nom}" de la plantilla? Les tasques ja creades es queden.`));
+    t.append(tr);
+  }
+  panel.append(t);
+  panel.append(filaAfegir("Nova tasca mensual…", (nom) => envia("/api/plantilla", { nom, persona: null, setmanes: [1, 2, 3, 4], variants: {} })));
+  panel.append(el("p", "nota", "Els mesos amb 5a setmana, aquella setmana no té tasques de la plantilla. Una tasca que no es fa passa a la setmana següent fins que es fa."));
+  return panel;
+}
+
+function llistaTrimestrals() {
+  const panel = el("div", "panel");
+  const tasques = D.trimestrals.filter((t) => t.tasca).map((t) => t.tasca);
+  const h = el("h3", null, "Trimestrals ");
+  h.append(el("span", null, `${D.trimestre.mesos[0]}–${D.trimestre.mesos[2]} · ${tasques.filter((t) => t.feta).length} / ${tasques.length} fetes`));
+  panel.append(h, progres(tasques));
+  for (const t of D.trimestrals) {
+    const feta = t.tasca && t.tasca.feta;
+    const f = el("div", "item" + (feta ? " feta" : ""));
+    const c = color(t.persona);
+    f.style.color = c;
+    f.append(t.tasca ? casella(feta, () => envia("/api/tasca/feta", { id: t.tasca.id, feta: !feta }), c) : el("span"));
+    const nom = campNom(t.nom, (v) => envia("/api/trimestral", { ...t, nom: v }));
+    nom.style.color = c;
+    const mes = el("select");
+    mes.title = "Mes orientatiu";
+    for (const [valor, text] of [["", "— mes"], ...D.trimestre.mesos.map((m, i) => [i + 1, m])]) {
+      const o = el("option", null, text); o.value = valor; o.selected = (t.mes || "") == valor; mes.append(o);
+    }
+    mes.onchange = () => envia("/api/trimestral", { ...t, mes: mes.value ? Number(mes.value) : null });
+    f.append(nom, mes, selectorQui(t.persona, (v) => envia("/api/trimestral", { ...t, persona: v })),
+      botoTreu(() => envia("/api/trimestral/esborra", { id: t.id }), `Treure "${t.nom}" de les trimestrals?`));
+    panel.append(f);
+  }
+  panel.append(filaAfegir("Nova trimestral…", (nom) => envia("/api/trimestral", { nom, persona: null, mes: null })));
+  panel.append(el("p", "nota", "Cada trimestre totes tornen a quedar pendents."));
+  return panel;
+}
+
+function llistaSoltes(titol, detall, tasques, tipus) {
+  const panel = el("div", "panel");
+  const h = el("h3", null, titol + " ");
+  h.append(el("span", null, detall));
+  panel.append(h);
+  for (const t of tasques) {
+    const f = el("div", "item" + (t.feta ? " feta" : ""));
+    const c = color(t.persona);
+    f.style.color = c;
+    const nom = el("span", "nom", t.nom);
+    f.append(casella(t.feta, () => envia("/api/tasca/feta", { id: t.id, feta: !t.feta }), c), nom, el("span"),
+      el("span"), botoTreu(() => envia("/api/tasca/treu", { id: t.id })));
+    panel.append(f);
+  }
+  panel.append(filaAfegir("Nova…", (nom) => envia("/api/tasca", { tipus, nom, persona: null })));
+  return panel;
+}
+
+function pestanyaPlantilla() {
+  const cols = el("div", "cols");
+  const dreta = el("div");
+  dreta.append(
+    llistaTrimestrals(),
+    llistaSoltes("Puntuals", "una sola vegada · les fetes s'amaguen de la tauleta", D.puntuals, "puntual"),
+    llistaSoltes("Aquest mes", `només ${D.mes_actual} · desapareixen en acabar el mes`, D.mes, "mes"),
+  );
+  cols.append(taulaPlantilla(), dreta);
+  return cols;
+}
+
+// ---------------------------------------------------------- pestanya 2: trimestre
+
+function pestanyaTrimestre() {
+  const q = el("div", "q");
+  for (const m of D.vista) {
+    const mes = el("div", "mes");
+    mes.append(el("h4", null, m.mes));
+    const wks = el("div", "wks");
+    for (const w of m.setmanes) {
+      const wk = el("div", "wk " + w.estat);
+      const cap = el("b", null, "Setmana " + w.numero + " ");
+      const d = new Date(w.dilluns);
+      cap.append(el("span", null, d.toLocaleDateString("ca", { day: "numeric", month: "short" }) + (w.estat === "actual" ? " · ara" : "")));
+      wk.append(cap);
+      if (!w.tasques.length) wk.append(el("div", null, w.numero > 4 ? "Sense plantilla" : "—"));
+      for (const t of w.tasques) {
+        const f = el("div", "t" + (t.feta ? " feta" : ""));
+        const c = color(t.persona);
+        f.style.color = c;
+        // Les setmanes futures encara no tenen tasques creades: no es poden marcar.
+        f.append(t.id && w.estat !== "futura" ? casella(t.feta, () => envia("/api/tasca/feta", { id: t.id, feta: !t.feta }), c) : el("span"));
+        f.append(el("span", "nomt", t.nom));
+        f.append(botoTreu(() => envia("/api/tasca/treu", t.id ? { id: t.id } : { plantilla_id: t.plantilla_id, periode: w.dilluns })));
+        wk.append(f);
+      }
+      if (w.estat !== "passada") {
+        wk.append(filaAfegir("Afegir a aquesta setmana…", (nom) => envia("/api/tasca", { tipus: "setmana", periode: w.dilluns, nom, persona: null })));
+      }
+      wks.append(wk);
+    }
+    mes.append(wks);
+    q.append(mes);
+  }
+  const nota = el("p", "nota", "Treure o afegir una tasca aquí només canvia aquella setmana, no la plantilla. Les setmanes futures es calculen a partir de la plantilla.");
+  const tot = el("div");
+  tot.append(q, nota);
+  return tot;
+}
+
+// ---------------------------------------------------------- pintar
+
+function pinta() {
+  if (!D) return;
+  const ll = $("llegenda");
+  ll.innerHTML = "";
+  for (const p of Object.values(D.persones)) { const i = el("i"); i.style.background = p.color; ll.append(i, p.nom); }
+  const c = $("contingut");
+  // Conserva el scroll: cada canvi torna a pintar la pagina sencera.
+  const y = window.scrollY;
+  c.innerHTML = "";
+  c.append(pestanya === "plantilla" ? pestanyaPlantilla() : pestanyaTrimestre());
+  window.scrollTo(0, y);
+  $("tab-plantilla").classList.toggle("on", pestanya === "plantilla");
+  $("tab-trimestre").classList.toggle("on", pestanya === "trimestre");
+}
+
+$("tab-plantilla").onclick = () => { pestanya = "plantilla"; pinta(); };
+$("tab-trimestre").onclick = () => { pestanya = "trimestre"; pinta(); };
+carrega();
+</script>
+</body>
+</html>

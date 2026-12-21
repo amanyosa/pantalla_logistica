@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Pantalla de casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dots: #555555;
+    --today-head: #4a4a4a;
+    --today-card: #ebebeb;
+    --alerta: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink); overflow: hidden;
+    font: 400 13px/1.35 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  .pantalla {
+    height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  /* dues vistes (agenda i tasques) que es passen lliscant */
+  .vistes { min-height: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .pista {
+    display: flex; gap: 32px; height: 100%; width: calc(200% + 32px);
+    transition: transform .3s ease;
+  }
+  .pista.a-tasques { transform: translateX(calc(-50% - 16px)); }
+  .vista { flex: 0 0 calc((100% - 32px) / 2); height: 100%; min-height: 0; }
+  .peu { display: flex; justify-content: center; align-items: center; gap: 18px; position: relative; }
+  .punts-vista { display: flex; justify-content: center; gap: 8px; }
+
+  /* menú de pàgines: només als navegadors d'ordinador, mai a la tauleta */
+  .menu-boto { display: none; grid-template-columns: 4px 4px; gap: 3px; padding: 3px; cursor: pointer; }
+  .menu-boto i { width: 4px; height: 4px; display: block; background: var(--muted); }
+  .menu-boto:hover i { background: var(--ink-strong); }
+  @media (hover: hover) and (pointer: fine) { .menu-boto { display: grid; } }
+  .menu-llista {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 5;
+    background: var(--card); border: 1px solid var(--head); text-transform: uppercase; min-width: 150px;
+  }
+  .menu-llista a { display: block; padding: 9px 14px; color: var(--ink); text-decoration: none; font-size: 12px; font-weight: 500; }
+  .menu-llista a + a { border-top: 1px solid var(--head); }
+  .menu-llista a:hover { background: var(--head); }
+  .punts-vista i { width: 8px; height: 8px; display: block; background: var(--head); cursor: pointer; }
+  .punts-vista i.on { background: var(--today-head); }
+  .tard { font-size: 11px; color: var(--alerta); cursor: pointer; }
+
+  /* capçalera */
+  header { position: relative; display: flex; align-items: baseline; gap: 14px; text-transform: uppercase; white-space: nowrap; min-width: 0; }
+  .rellotge { font-size: 30px; font-weight: 500; color: var(--ink-strong); letter-spacing: -.5px; }
+  .data { font-weight: 700; font-size: 15px; color: var(--ink-strong); }
+  .setm { color: var(--muted); font-size: 12px; }
+  /* tocant l'hora, la data o la setmana es passa a la setmana vinent i tornada */
+  .canvi { display: contents; cursor: pointer; }
+  .canvi > * { -webkit-tap-highlight-color: transparent; }
+  .setm.vinent { background: var(--ink-strong); color: #fff; padding: 3px 8px; font-weight: 500; }
+  .llegenda { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .llegenda i { width: 10px; height: 10px; display: inline-block; margin-left: 6px; }
+  .dreta { margin-left: auto; display: flex; gap: 14px; align-items: baseline; min-width: 0; }
+  .temps { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .temps b { color: var(--ink-strong); font-weight: 500; }
+  .avis { font-size: 11px; color: #fff; background: var(--alerta); padding: 3px 8px; text-transform: none; }
+  .avis.suau { background: none; color: var(--muted); padding: 0; }
+
+  /* graella: dl..dg, set columnes */
+  .graella {
+    display: grid; min-height: 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: 44px minmax(0, 1fr) minmax(0, 1.25fr);
+    column-gap: 10px; row-gap: 8px;
+  }
+  .dh {
+    background: var(--head); display: grid; place-items: center;
+    font-weight: 700; font-size: 15px; letter-spacing: .02em; text-transform: uppercase;
+  }
+  .card {
+    background: var(--card); padding: 8px 8px 10px; text-transform: uppercase;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .passat { opacity: .45; }
+  .avui.dh { background: var(--today-head); color: #fff; }
+  .avui.card { background: var(--today-card); box-shadow: inset 0 0 0 2px var(--today-head); }
+
+  .escola { font-size: 10px; line-height: 1.3; min-height: 40px; }
+  .escola b { font-weight: 500; }
+  .apat { flex: 1; display: grid; place-items: center; text-align: center; font-size: 13px; padding: 4px 2px; overflow-wrap: anywhere; }
+  .apat.buit { color: var(--muted); }
+  .punts { border-top: 3px dotted var(--dots); margin: 0 -9px; }
+
+  .agenda { gap: 8px; text-align: center; font-size: 12px; padding-top: 6px; }
+  .ev { display: block; }
+  .ev .h { font-weight: 700; }
+  .ev.fet { opacity: .45; }
+  .passat .ev.fet { opacity: 1; }   /* el dia sencer ja esta atenuat */
+  .ev.tot { font-weight: 500; }
+  .buit { color: var(--muted); font-size: 11px; }
+
+  /* vista de tasques: una columna per tipus */
+  .tasques { display: flex; gap: 10px; }
+  .tasques .card { flex: 1; padding: 10px 14px; overflow-y: auto; touch-action: pan-y; }
+  .tasques .card.ampla { flex: 2; }
+  .tasques h3 { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--ink);
+                display: flex; justify-content: space-between; gap: 8px; }
+  .tasques h3 span { font-weight: 400; color: var(--muted); font-size: 11px; }
+  .tasques .dues { column-count: 2; column-gap: 18px; }
+  .gh { font-size: 11px; color: var(--muted); margin: 8px 0 2px; }
+  .tasca { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: center; padding: 10px 0;
+           border-bottom: 1px solid #e3e3e3; font-size: 13px; line-height: 1.25; cursor: pointer;
+           break-inside: avoid; -webkit-tap-highlight-color: transparent; }
+  .tasca .caixa { width: 22px; height: 22px; border: 1.5px solid currentColor; background: #fff; }
+  .tasca.feta { opacity: .5; text-decoration: line-through; }
+  .tasca.feta .caixa { background: currentColor; }
+  .tasca small { display: block; font-size: 10px; text-decoration: none; }
+  .tasca small.tard { color: var(--alerta); }
+  .tasca.sense { color: var(--ink); }
+  .tasca.premuda { background: var(--head); }
+
+  /* mantenint premuda una tasca: triar qui la fa */
+  .qui { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(255,255,255,.7); }
+  .qui[hidden] { display: none; }
+  .qui-caixa { background: var(--card); border: 1px solid var(--head); padding: 16px 18px; text-transform: uppercase;
+               max-width: 420px; text-align: center; }
+  .qui-caixa p { margin: 0 0 12px; font-weight: 700; color: var(--ink-strong); font-size: 14px; }
+  .qui-botons { display: flex; gap: 10px; justify-content: center; }
+  .qui-botons button { border: 0; color: #fff; font: 500 14px Poppins, sans-serif; text-transform: uppercase;
+                       padding: 14px 20px; min-width: 110px; }
+  .qui-botons button.ara { outline: 3px solid var(--ink-strong); outline-offset: 2px; }
+  /* mantenint premut un nom: marcar diverses tasques fetes per aquella persona */
+  .llegenda b { font-weight: 400; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .llegenda b.premuda { color: var(--ink-strong); }
+  .marcant { position: absolute; inset: -6px -8px; z-index: 6; display: flex; align-items: center; gap: 12px;
+             padding: 0 8px; color: #fff; text-transform: uppercase; font-weight: 500; font-size: 14px; }
+  .marcant[hidden] { display: none; }
+  .marcant span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .marcant button { border: 2px solid #fff; background: transparent; color: #fff; padding: 8px 18px;
+                    font: 500 14px Poppins, sans-serif; text-transform: uppercase; }
+  .marcant button.fet { background: #fff; color: var(--ink-strong); }
+  .marcant button:disabled { opacity: .5; }
+  .tasca.triada .caixa { background: currentColor; }
+  .tasca.triada { font-weight: 500; }
+  .progres { height: 6px; background: #fff; margin: 3px 0 4px; display: flex; }
+  .progres i { display: block; height: 100%; }
+
+  /* imprimir (des de l'ordinador): només la graella de la setmana, sencera i sense
+     apagar els dies passats, per tenir-la en paper si la tauleta falla */
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    html, body { height: auto; overflow: visible; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .pantalla { display: block; height: auto; padding: 0; }
+    header { margin-bottom: 8px; }
+    .rellotge, .data, .dreta, .peu, .vista.tasques, .nit { display: none !important; }
+    .setm, .setm.vinent { background: none; color: var(--ink-strong); padding: 0; font-size: 15px; font-weight: 700; }
+    .vistes, .pista { overflow: visible; height: auto; width: auto; transform: none !important; display: block; }
+    .graella { height: auto; grid-template-rows: 32px auto auto; }
+    .card { overflow: visible; break-inside: avoid; }
+    .passat, .ev.fet { opacity: 1; }
+    .avui.dh { background: var(--head); color: inherit; }
+    .avui.card { background: var(--card); box-shadow: none; }
+  }
+
+  /* nit: pantalla negra */
+  .nit { position: fixed; inset: 0; background: #000; display: none; z-index: 10; }
+  body.es-nit .nit { display: block; }
+</style>
+</head>
+<body>
+<div class="pantalla">
+  <header>
+    <span class="canvi" id="canvi">
+      <span class="rellotge" id="rellotge">--:--</span>
+      <span class="data" id="data"></span>
+      <span class="setm" id="setm"></span>
+    </span>
+    <span class="llegenda" id="llegenda"></span>
+    <span class="dreta">
+      <span class="tard" id="tard" hidden></span>
+      <span class="avis" id="avis" hidden></span>
+      <span class="temps" id="temps"></span>
+    </span>
+    <div class="marcant" id="marcant" hidden>
+      <span id="marcant-text"></span>
+      <button class="fet" id="marcant-fet"></button>
+      <button id="marcant-cancel">Cancel·la</button>
+    </div>
+  </header>
+  <div class="vistes" id="vistes">
+    <div class="pista" id="pista">
+      <div class="vista graella" id="graella"></div>
+      <div class="vista tasques" id="tasques"></div>
+    </div>
+  </div>
+  <div class="peu">
+    <div class="punts-vista" id="punts-vista"><i class="on"></i><i></i></div>
+    <span class="menu-boto" id="menu-boto" title="Altres pàgines"><i></i><i></i><i></i><i></i></span>
+    <nav class="menu-llista" id="menu-llista" hidden>
+      <a href="/planificar.html">Planificar</a>
+      <a href="/tasques.html">Tasques</a>
+      <a href="/setmana-base.html">Setmana base</a>
+      <a href="/configuracio.html">Configuració</a>
+      <a href="#" id="imprimir">Imprimir la setmana</a>
+    </nav>
+  </div>
+</div>
+<div class="qui" id="qui" hidden>
+  <div class="qui-caixa">
+    <p id="qui-nom"></p>
+    <div class="qui-botons" id="qui-botons"></div>
+  </div>
+</div>
+<div class="nit"></div>
+
+<script>
+const CONFIG = {
+  refrescSetmanaMs: 2 * 60 * 1000,
+  refrescEstatMs: 5 * 60 * 1000,
+  refrescTempsMs: 15 * 60 * 1000,
+  agendaVellaMin: 60,
+  premerMs: 600,        // mantenir premuda una tasca (qui la fa) o un nom (marcar-ne diverses)   // a partir d'aqui es diu de quan es l'agenda
+};
+
+const $ = (id) => document.getElementById(id);
+let nit = { inici: "22:30", fi: "07:00" };
+let diaMostrat = null;
+
+function el(etiqueta, classe, text) {
+  const e = document.createElement(etiqueta);
+  if (classe) e.className = classe;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// ---------------------------------------------------------- rellotge i nit
+
+function minuts(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
+
+function tic() {
+  const ara = new Date();
+  $("rellotge").textContent = ara.toLocaleTimeString("ca", { hour: "2-digit", minute: "2-digit" });
+  $("data").textContent = ara.toLocaleDateString("ca", { weekday: "long", day: "numeric", month: "long" });
+  const m = ara.getHours() * 60 + ara.getMinutes();
+  const [i, f] = [minuts(nit.inici), minuts(nit.fi)];
+  document.body.classList.toggle("es-nit", i > f ? (m >= i || m < f) : (m >= i && m < f));
+  // En canviar de dia, es torna a pintar la setmana (avui, dies passats...).
+  if (diaMostrat && diaMostrat !== ara.toDateString()) setmana();
+}
+
+// ---------------------------------------------------------- setmana
+
+function esdeveniment(e, persones) {
+  const s = el("span", "ev" + (e.passat ? " fet" : "") + (e.tot_el_dia ? " tot" : ""));
+  if (e.persona && persones[e.persona]) s.style.color = persones[e.persona].color;
+  if (e.hora) { s.append(el("span", "h", e.hora + " ")); }
+  s.append(e.titol);
+  return s;
+}
+
+// La logística de la setmana surt com un esdeveniment més. Si té persona i el
+// text no comença pel seu nom, s'hi posa davant: "Porta nens" -> "Anna porta nens".
+function deLogistica(l, persones) {
+  let titol = l.text;
+  const nom = l.persona && persones[l.persona] ? persones[l.persona].nom : null;
+  if (nom && !titol.toLowerCase().startsWith(nom.toLowerCase())) {
+    titol = nom + " " + titol.charAt(0).toLowerCase() + titol.slice(1);
+  }
+  return { titol, hora: l.hora, persona: l.persona, passat: l.passat, tot_el_dia: false };
+}
+
+function agendaDia(card, dia, persones) {
+  // Primer el que no té hora (tot el dia), després per hores.
+  const tot = [...(dia.logistica || []).filter((l) => !l.treta).map((l) => deLogistica(l, persones)),
+               ...dia.esdeveniments];
+  tot.sort((a, b) => (a.hora ? 1 : 0) - (b.hora ? 1 : 0) || (a.hora || "").localeCompare(b.hora || ""));
+  if (!tot.length) { card.append(el("span", "buit", "—")); return; }
+  for (const e of tot) card.append(esdeveniment(e, persones));
+}
+
+function pinta(s) {
+  const g = $("graella");
+  g.innerHTML = "";
+  const dies = s.dies;
+  const estat = (d) => (d.avui ? " avui" : d.passat ? " passat" : "");
+
+  // Capçaleres dl..dg
+  for (const d of dies) g.append(el("div", "dh" + estat(d), d.nom));
+
+  // Fila del menú: menjador de l'escola a dalt, dinar ··· sopar
+  for (const d of dies) {
+    const c = el("div", "card" + estat(d));
+    const escola = el("div", "escola");
+    if (d.escola) { escola.append(el("b", null, s.escola + ": ")); escola.append(d.escola); }
+    const apat = (text) => el("div", "apat" + (text ? "" : " buit"), text || "—");
+    c.append(escola, apat(d.dinar), el("div", "punts"), apat(d.sopar));
+    g.append(c);
+  }
+
+  // Fila de l'agenda
+  for (const d of dies) {
+    const c = el("div", "card agenda" + estat(d));
+    agendaDia(c, d, s.persones);
+    g.append(c);
+  }
+
+  $("setm").textContent = "Setmana " + s.setmana + (vinent ? " · la vinent" : "");
+  $("setm").classList.toggle("vinent", vinent);
+  const ll = $("llegenda");
+  ll.innerHTML = "";
+  for (const [k, p] of Object.entries(s.persones)) {
+    const i = el("i"); i.style.background = p.color;
+    const nom = el("b", null, p.nom);
+    premLlarg(nom, () => entraMarcar(k));
+    ll.append(i, nom);
+  }
+  avisAgenda(s.agenda);
+}
+
+let avisos = { agenda: null, copies: null };
+function mostraAvisos() {
+  const a = $("avis");
+  const text = avisos.copies || avisos.agenda;
+  a.hidden = !text;
+  a.textContent = text || "";
+  a.className = "avis" + (!avisos.copies && avisos.agenda ? " suau" : "");
+}
+
+function avisAgenda(ag) {
+  avisos.agenda = null;
+  if (!ag.darrera_bona) {
+    avisos.agenda = ag.error ? "Sense agenda: " + ag.error : "Carregant l'agenda…";
+  } else {
+    const min = Math.round((Date.now() - new Date(ag.darrera_bona)) / 60000);
+    if (ag.error && min > CONFIG.agendaVellaMin) {
+      avisos.agenda = `Agenda de fa ${min < 120 ? min + " min" : Math.round(min / 60) + " h"}`;
+    }
+  }
+  mostraAvisos();
+}
+
+// Setmana que es mostra: la d'ara o la vinent (tocant l'hora).
+let vinent = false;
+let peticio = 0;               // nomes es pinta la resposta de l'ultima peticio
+let rellotgeSetmana = null;
+
+function isoLocal(d) {
+  const z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+
+async function setmana() {
+  const n = ++peticio;
+  let url = "/api/setmana";
+  if (vinent) {
+    const d = new Date(); d.setDate(d.getDate() + 7);
+    url += "?dia=" + isoLocal(d);
+  }
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    const s = await r.json();
+    if (n !== peticio) return;
+    pinta(s);
+    diaMostrat = new Date().toDateString();
+  } catch (e) {
+    avisos.agenda = "No es pot connectar amb la Raspberry";
+    mostraAvisos();
+  }
+}
+
+// ---------------------------------------------------------- estat i temps
+
+async function estat() {
+  try {
+    const e = await (await fetch("/api/estat", { cache: "no-store" })).json();
+    nit = e.nit;
+    if (e.tornar_agenda_segons) tornarMs = e.tornar_agenda_segons * 1000;
+    const fallen = e.copies.filter((c) => c.alerta).map((c) => c.nom);
+    avisos.copies = fallen.length ? "Còpia sense fer: " + fallen.join(", ") : null;
+    mostraAvisos();
+  } catch (e) { /* ja ho diu setmana() */ }
+}
+
+async function temps() {
+  try {
+    const t = await (await fetch("/api/temps", { cache: "no-store" })).json();
+    if (!t) return;
+    const tt = $("temps");
+    tt.innerHTML = "";
+    tt.append(el("b", null, `${t.ara}°`), ` ${t.cel} · ${t.max}° / ${t.min}° · demà ${t.dema.cel}`);
+    if (t.dema.pluja >= 40) tt.append(` (${t.dema.pluja}% pluja)`);
+  } catch (e) { /* sense temps, res */ }
+}
+
+// ---------------------------------------------------------- tasques
+
+const tasquesEl = $("tasques");
+let persones = {};
+
+function filaTasca(t, detall) {
+  const f = el("div", "tasca" + (t.feta ? " feta" : "") + (t.persona ? "" : " sense"));
+  if (t.persona && persones[t.persona]) f.style.color = persones[t.persona].color;
+  const text = el("span", null, t.nom);
+  if (t.endarrerida) text.append(el("small", "tard", "endarrerida · " + t.endarrerida));
+  else if (detall) text.append(el("small", null, detall));
+  f.append(el("span", "caixa"), text);
+  if (marcant && triades.has(t.id)) { f.classList.add("triada"); f.style.color = persones[marcant].color; }
+  f.onclick = () => {
+    if (premuda) { premuda = false; return; }
+    if (marcant) triaFeta(t, f); else marca(t, f);
+  };
+  // Mantenint-la premuda es tria qui la fa (no mentre es marquen diverses tasques).
+  premLlarg(f, () => { if (!marcant) triaQui(t); });
+  return f;
+}
+
+let premuda = false;           // l'ultim toc ha estat llarg: no fa l'acció del toc curt
+
+// Crida fn si es manté premut l'element (si el dit es mou, és un lliscament).
+function premLlarg(elem, fn) {
+  let rellotge = null, x0 = 0, y0 = 0;
+  const atura = () => { clearTimeout(rellotge); rellotge = null; elem.classList.remove("premuda"); };
+  elem.addEventListener("pointerdown", (e) => {
+    x0 = e.clientX; y0 = e.clientY; premuda = false;
+    elem.classList.add("premuda");
+    rellotge = setTimeout(() => { premuda = true; atura(); fn(); }, CONFIG.premerMs);
+  });
+  elem.addEventListener("pointermove", (e) => {
+    if (rellotge && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) atura();
+  });
+  elem.addEventListener("pointerup", atura);
+  elem.addEventListener("pointercancel", atura);
+  elem.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+// ------------------------------------------- marcar diverses tasques d'una persona
+
+let marcant = null;            // clau de la persona per a qui es marquen tasques
+const triades = new Set();     // ids de les tasques triades
+
+function entraMarcar(k) {
+  if (!persones[k]) return;
+  marcant = k;
+  triades.clear();
+  $("marcant").style.background = persones[k].color;
+  $("marcant-text").textContent = "Toca les tasques que ha fet " + persones[k].nom;
+  pintaMarcant();
+  $("marcant").hidden = false;
+  if (vista !== 1) mostra(1); else { tasques(); esperaTornar(); }
+}
+
+function surtMarcar() {
+  if (!marcant) return;
+  marcant = null;
+  triades.clear();
+  $("marcant").hidden = true;
+  tasques();
+}
+
+function pintaMarcant() {
+  $("marcant-fet").textContent = `Fet (${triades.size})`;
+  $("marcant-fet").disabled = !triades.size;
+}
+
+function triaFeta(t, f) {
+  if (t.feta) return;
+  if (triades.has(t.id)) {
+    triades.delete(t.id);
+    f.classList.remove("triada");
+    f.style.color = t.persona && persones[t.persona] ? persones[t.persona].color : "";
+  } else {
+    triades.add(t.id);
+    f.classList.add("triada");
+    f.style.color = persones[marcant].color;
+  }
+  pintaMarcant();
+}
+
+async function desaFetes() {
+  const cos = { ids: [...triades], persona: marcant };
+  if (!cos.ids.length) return;
+  marcant = null;
+  triades.clear();
+  $("marcant").hidden = true;
+  try {
+    const r = await fetch("/api/tasques/fetes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cos),
+    });
+    if (!r.ok) throw new Error();
+    pintaTasques(await r.json());
+  } catch (e) {
+    tasques();
+  }
+}
+
+function triaQui(t) {
+  $("qui-nom").textContent = t.nom;
+  const b = $("qui-botons");
+  b.innerHTML = "";
+  const opcions = [...Object.entries(persones).map(([k, p]) => [k, p.nom, p.color]), [null, "Ningú", "#9a9a9a"]];
+  for (const [k, nom, color] of opcions) {
+    const bt = el("button", (t.persona || null) === k ? "ara" : null, nom);
+    bt.style.background = color;
+    bt.onclick = (e) => { e.stopPropagation(); $("qui").hidden = true; canviaQui(t, k); };
+    b.append(bt);
+  }
+  $("qui").hidden = false;
+  esperaTornar();
+}
+
+async function canviaQui(t, persona) {
+  if ((t.persona || null) === persona) return;
+  try {
+    const r = await fetch("/api/tasca/persona/tauleta", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: t.id, persona }),
+    });
+    if (!r.ok) throw new Error();
+    pintaTasques(await r.json());
+  } catch (e) {
+    tasques();
+  }
+}
+
+function progres(r) {
+  const p = el("div", "progres");
+  for (const [clau, n] of Object.entries(r.fetes_per_persona)) {
+    if (!n || !persones[clau]) continue;
+    const i = el("i"); i.style.width = (100 * n / r.total) + "%"; i.style.background = persones[clau].color;
+    p.append(i);
+  }
+  const altres = r.fetes - Object.values(r.fetes_per_persona).reduce((a, b) => a + b, 0);
+  if (altres > 0) { const i = el("i"); i.style.width = (100 * altres / r.total) + "%"; i.style.background = "#9a9a9a"; p.append(i); }
+  return p;
+}
+
+function columna(titol, detall, ampla) {
+  const c = el("div", "card" + (ampla ? " ampla" : ""));
+  const h = el("h3", null, titol);
+  h.append(el("span", null, detall));
+  c.append(h);
+  return c;
+}
+
+// Trimestre, puntuals i mes: una columna cadascun, i no surt si no n'hi ha cap.
+function bloc(titol, nom, r, detall) {
+  if (!r.total) return [];
+  const c = columna(titol, (nom ? nom + " · " : "") + `${r.fetes} / ${r.total}`);
+  c.append(progres(r), ...r.pendents.map((t) => filaTasca(t, detall(t))));
+  return [c];
+}
+
+function pintaTasques(d) {
+  persones = d.persones;
+  tasquesEl.innerHTML = "";
+  const fetes = d.setmana.filter((t) => t.feta).length;
+  const setm = columna("Aquesta setmana", `${d.titol} · ${fetes} / ${d.setmana.length}`, true);
+  const llista = el("div", "dues");
+  if (!d.setmana.length) llista.append(el("div", "gh", "Aquesta setmana no n'hi ha cap"));
+  for (const t of d.setmana) llista.append(filaTasca(t));
+  setm.append(llista);
+  tasquesEl.append(
+    setm,
+    ...bloc("Trimestre", d.trimestre.nom, d.trimestre, (t) => t.mes),
+    ...bloc("Puntuals", null, d.puntuals, (t) => (t.persona ? null : "sense assignar")),
+    ...bloc("Aquest mes", null, d.mes, () => null),
+  );
+  endarrerides = d.setmana.filter((t) => t.endarrerida && !t.feta).length;
+  mostraTard();
+}
+
+// A l'agenda, la capçalera diu quantes tasques de la setmana van endarrerides.
+let endarrerides = 0;
+function mostraTard() {
+  const t = $("tard");
+  t.hidden = !endarrerides || vista !== 0;
+  t.textContent = endarrerides === 1 ? "1 tasca endarrerida" : `${endarrerides} tasques endarrerides`;
+}
+
+async function tasques() {
+  try {
+    pintaTasques(await (await fetch("/api/tasques/tauleta", { cache: "no-store" })).json());
+  } catch (e) { /* ja ho diu setmana() */ }
+}
+
+async function marca(t, fila) {
+  // Es veu marcada de seguida; si la Raspberry no respon, es torna a pintar com estava.
+  fila.classList.toggle("feta", !t.feta);
+  try {
+    const r = await fetch("/api/tasca/feta", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: t.id, feta: !t.feta }),
+    });
+    if (!r.ok) throw new Error();
+    pintaTasques(await r.json());
+  } catch (e) {
+    tasques();
+  }
+}
+
+// ---------------------------------------------------------- dues vistes
+
+let vista = 0;                 // 0 = agenda, 1 = tasques
+let tornarMs = 60 * 1000;      // ve de configuracio.py a /api/estat
+let rellotgeTornar = null;
+
+function mostra(n) {
+  vista = n;
+  $("qui").hidden = true;
+  if (n === 0) surtMarcar();
+  $("pista").classList.toggle("a-tasques", n === 1);
+  [...$("punts-vista").children].forEach((p, i) => p.classList.toggle("on", i === n));
+  mostraTard();
+  if (n === 1) tasques();
+  esperaTornar();
+}
+
+function canviaSetmana(v) {
+  vinent = v;
+  setmana();
+  esperaSetmana();
+}
+
+// Si es deixa a la setmana vinent, torna sola a la d'ara.
+function esperaSetmana() {
+  clearTimeout(rellotgeSetmana);
+  if (vinent) rellotgeSetmana = setTimeout(() => canviaSetmana(false), tornarMs);
+}
+
+// Si es deixa a les tasques, torna sola a l'agenda.
+function esperaTornar() {
+  clearTimeout(rellotgeTornar);
+  if (vista === 1) rellotgeTornar = setTimeout(() => mostra(0), tornarMs);
+}
+
+// Lliscar en horitzontal canvia de vista. Si el dit s'ha mogut, el toc no
+// marca cap tasca.
+let inici = null, darrer = null, lliscat = false;
+const vistes = $("vistes");
+vistes.addEventListener("pointerdown", (e) => {
+  inici = darrer = { x: e.clientX, y: e.clientY }; lliscat = false; esperaTornar();
+});
+vistes.addEventListener("pointermove", (e) => {
+  if (!inici) return;
+  darrer = { x: e.clientX, y: e.clientY };
+  if (Math.abs(darrer.x - inici.x) > 12) lliscat = true;
+});
+function acabaGest() {
+  if (!inici) return;
+  const dx = darrer.x - inici.x, dy = darrer.y - inici.y;
+  inici = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) mostra(dx < 0 ? 1 : 0);
+}
+vistes.addEventListener("pointerup", (e) => { darrer = { x: e.clientX, y: e.clientY }; acabaGest(); });
+// Si el navegador s'apropia del gest (desplaçar una columna), es decideix amb l'ultim punt.
+vistes.addEventListener("pointercancel", acabaGest);
+vistes.addEventListener("click", (e) => {
+  if (lliscat) { e.stopPropagation(); e.preventDefault(); lliscat = false; }
+}, true);
+[...$("punts-vista").children].forEach((p, i) => { p.onclick = () => mostra(i); });
+$("tard").onclick = () => mostra(1);
+$("qui").onclick = () => { $("qui").hidden = true; };
+$("marcant-fet").onclick = desaFetes;
+$("marcant-cancel").onclick = surtMarcar;
+$("canvi").onclick = () => canviaSetmana(!vinent);
+document.addEventListener("pointerdown", esperaSetmana);
+
+// Menú de pàgines (ordinador): s'obre amb els 4 punts i es tanca clicant fora.
+$("menu-boto").onclick = (e) => { e.stopPropagation(); $("menu-llista").hidden = !$("menu-llista").hidden; };
+document.addEventListener("click", (e) => {
+  if (!$("menu-llista").contains(e.target)) $("menu-llista").hidden = true;
+});
+
+// Imprimeix (o desa en PDF) la setmana que es veu: la d'ara o la vinent.
+$("imprimir").onclick = (e) => {
+  e.preventDefault();
+  $("menu-llista").hidden = true;
+  clearTimeout(rellotgeSetmana);   // que no torni sola mentre s'imprimeix
+  window.print();
+  esperaSetmana();
+};
+
+tic(); setInterval(tic, 1000);
+estat(); setInterval(estat, CONFIG.refrescEstatMs);
+setmana(); setInterval(setmana, CONFIG.refrescSetmanaMs);
+tasques(); setInterval(tasques, CONFIG.refrescSetmanaMs);
+temps(); setInterval(temps, CONFIG.refrescTempsMs);
+</script>
+</body>
+</html>

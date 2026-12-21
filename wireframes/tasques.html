@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasques de casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dots: #555555;
+    --dark: #4a4a4a;
+    --ella: #3e9b4f;   /* Pere */
+    --jo: #e8742c;     /* Anna */
+    --bg: #d9d9d9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 48px; background: var(--bg); color: var(--ink);
+    font: 400 13px/1.35 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  h1.doc { max-width: 1440px; margin: 0 auto 6px; font-size: 18px; color: var(--ink-strong); }
+  p.doc { max-width: 1440px; margin: 0 auto 20px; color: #6b6b6b; }
+  h2.sub { max-width: 1440px; margin: 36px auto 10px; font-size: 15px; color: var(--ink-strong); }
+
+  .win { max-width: 1440px; margin: 0 auto; border-radius: 10px; overflow: hidden;
+         box-shadow: 0 20px 50px rgba(0,0,0,.2); background: var(--page); }
+  .chrome { height: 34px; background: #ececec; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+  .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #cfcfcf; }
+  .chrome .url { margin-left: 16px; background: #fff; border-radius: 6px; padding: 3px 12px; font-size: 11px; color: var(--muted); }
+  .app { padding: 18px 22px 22px; }
+
+  .nav { display: flex; gap: 4px; margin-bottom: 12px; text-transform: uppercase; font-size: 11px; font-weight: 500; }
+  .nav span { padding: 8px 14px; background: var(--card); }
+  .nav span.on { background: var(--dark); color: #fff; }
+  .nav .right { margin-left: auto; background: transparent; color: var(--muted); font-weight: 400; display: flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; display: inline-block; margin-left: 6px; }
+  .subnav { display: flex; gap: 16px; margin-bottom: 16px; text-transform: uppercase; font-size: 11px; border-bottom: 1px solid var(--head); }
+  .subnav span { padding: 6px 0; color: var(--muted); }
+  .subnav span.on { color: var(--ink-strong); font-weight: 700; border-bottom: 3px solid var(--dark); }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+  .panel { background: var(--card); padding: 12px 14px; }
+  .panel + .panel { margin-top: 12px; }
+  .panel h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .panel h3 span { font-size: 10px; font-weight: 400; color: var(--muted); text-transform: none; text-align: right; }
+
+  /* plantilla mensual: matriu tasca × setmana */
+  table.tpl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.tpl th { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 4px 6px; text-align: center; }
+  table.tpl th:first-child { text-align: left; }
+  table.tpl td { padding: 6px; border-top: 1px solid #e3e3e3; text-align: center; vertical-align: middle; }
+  table.tpl td:first-child { text-align: left; text-transform: uppercase; }
+  table.tpl td.var { text-align: left; font-size: 10px; color: var(--muted); text-transform: none; }
+  table.tpl tr.m td:first-child { color: var(--ella); }
+  table.tpl tr.a td:first-child { color: var(--jo); }
+  .dot { width: 18px; height: 18px; display: inline-block; border: 1.5px solid #cfcfcf; background: #fff; vertical-align: middle; }
+  tr.m .dot.on { background: var(--ella); border-color: var(--ella); }
+  tr.a .dot.on { background: var(--jo); border-color: var(--jo); }
+  .who { display: inline-flex; background: #fff; font-size: 10px; font-weight: 700; }
+  .who span { padding: 3px 7px; color: var(--muted); }
+  tr.m .who span.m { background: var(--ella); color: #fff; }
+  tr.a .who span.a { background: var(--jo); color: #fff; }
+  .addrow { margin-top: 8px; background: #fff; padding: 8px 10px; font-size: 11px; color: var(--muted); }
+  .hint { font-size: 10.5px; color: var(--muted); margin: 8px 0 0; }
+
+  /* llistes laterals */
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid #e3e3e3; font-size: 11.5px; text-transform: uppercase; }
+  .item.m { color: var(--ella); }
+  .item.a { color: var(--jo); }
+  .item small { display: block; font-size: 9.5px; color: var(--muted); text-transform: none; }
+  .item .when { font-size: 10px; color: var(--muted); text-transform: none; background: #fff; padding: 2px 6px; }
+  .item.done { text-decoration: line-through; opacity: .5; }
+  .prog { height: 6px; background: #fff; margin: 2px 0 8px; display: flex; }
+  .prog i { display: block; height: 100%; }
+
+  /* vista trimestre (com el PDF) */
+  .q { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .month h4 { margin: 0 0 6px; font-size: 16px; text-transform: uppercase; color: var(--ink-strong); }
+  .month.cur h4::after { content: " · ara"; font-size: 10px; color: var(--muted); font-weight: 400; }
+  .weeks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .wk { background: var(--card); padding: 6px; font-size: 9.5px; text-transform: uppercase; }
+  .wk b { display: block; font-size: 10px; margin-bottom: 4px; }
+  .wk.now { box-shadow: inset 0 0 0 2px var(--dark); }
+  .wk .t { display: flex; gap: 4px; align-items: center; margin-bottom: 2px; line-height: 1.2; }
+  .wk .t i { width: 8px; height: 8px; border: 1px solid currentColor; flex: none; }
+  .wk .t.m { color: var(--ella); }
+  .wk .t.a { color: var(--jo); }
+  .wk .t.ok { opacity: .45; text-decoration: line-through; }
+  .wk .t.ok i { background: currentColor; }
+  .wk.future { opacity: .55; }
+  .late { color: var(--accent, #c0392b); text-transform: none; font-size: 9px; }
+  .wk .more { color: var(--muted); text-transform: none; }
+  .print { margin-top: 14px; display: flex; gap: 8px; justify-content: flex-end; }
+  .btn { font-size: 11px; padding: 8px 14px; background: var(--card); text-transform: uppercase; font-weight: 500; }
+  .btn.dark { background: var(--dark); color: #fff; }
+
+  .notes { max-width: 1440px; margin: 24px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .notes div { background: #fff; padding: 12px 14px; font-size: 13px; }
+  .notes b { color: var(--ink-strong); }
+
+  @media (max-width: 1100px) {
+    .cols { grid-template-columns: 1fr; }
+    .q { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="doc">Wireframe · Tasques (ordinador)</h1>
+<p class="doc">Pàgina dedicada a la secció "Tasques" de la web. El vostre full del 4t trimestre deixa de ser un PDF que es torna a escriure cada trimestre: es converteix en una <b>plantilla mensual</b> que es repeteix sola, amb les llistes de trimestrals, puntuals i "aquest mes" al costat.</p>
+
+<!-- ============ PLANTILLA ============ -->
+<div class="win">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">raspi.local/tasques</span></div>
+  <div class="app">
+    <div class="nav"><span>Planificar</span><span>Receptari</span><span>Rebost i productes</span><span class="on">Tasques</span>
+      <span class="right"><i class="sw" style="background:var(--ella)"></i>Pere <i class="sw" style="background:var(--jo)"></i>Anna</span></div>
+    <div class="subnav"><span class="on">Plantilla mensual</span><span>Trimestre oct–des</span></div>
+
+    <div class="cols">
+      <div class="panel">
+        <h3>Cada mes, setmana a setmana <span>marqueu en quines setmanes del mes toca · es repeteix sola cada mes</span></h3>
+        <table class="tpl">
+          <tr><th>Tasca</th><th>Qui</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th style="text-align:left">Varia segons la setmana</th></tr>
+          <tr class="m"><td>Regar</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td class="var"></td></tr>
+          <tr class="m"><td>Pagar Clara</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td class="var"></td></tr>
+          <tr class="m"><td>Netejar catifa lavabo</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td class="var"></td></tr>
+          <tr class="m"><td>Fer cereals</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td class="var">S1, S3: Nostres · S2: Nil</td></tr>
+          <tr class="m"><td>KH7 lavabo</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td class="var"></td></tr>
+          <tr class="m"><td>Netejar kettle</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td><i class="dot"></i></td><td><i class="dot"></i></td><td class="var"></td></tr>
+          <tr class="m"><td>Reomplir sabons</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot"></i></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td class="var"></td></tr>
+          <tr class="a"><td>Netejar roomba</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td class="var"></td></tr>
+          <tr class="a"><td>Cantimplores</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td class="var"></td></tr>
+          <tr class="a"><td>Fer iogurts</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td class="var">📖 recepta → llet a la compra</td></tr>
+          <tr class="a"><td>Amanida</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td><i class="dot on"></i></td><td class="var">📖 S1 pastanagues · S2 cogombres · S3 pastanaga miso · S4 col</td></tr>
+          <tr class="a"><td>Rentar tovalloles</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td class="var"></td></tr>
+          <tr class="a"><td>Treure diners</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td class="var">S2: 110 € · S4: 100 €</td></tr>
+          <tr class="a"><td>Fregar cotxet</td><td><span class="who"><span class="m">P</span><span class="a">A</span></span></td><td><i class="dot"></i></td><td><i class="dot"></i></td><td><i class="dot"></i></td><td><i class="dot on"></i></td><td class="var"></td></tr>
+        </table>
+        <div class="addrow">+ Nova tasca mensual…</div>
+        <p class="hint">Un canvi a la plantilla s'aplica a partir de la setmana vinent. Les setmanes que ja han passat no es toquen.</p>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>Trimestrals <span>una vegada per trimestre · 4 / 13 fetes</span></h3>
+          <div class="prog"><i style="width:15%;background:var(--ella)"></i><i style="width:16%;background:var(--jo)"></i></div>
+          <div class="item a done"><span>Netejar rentaplats + sal</span><span class="when">fet 12/10</span></div>
+          <div class="item a"><span>Afilar ganivets</span><span class="when">nov</span></div>
+          <div class="item a"><span>Netejar calaixos menjar</span><span class="when">nov</span></div>
+          <div class="item a"><span>Fundes coixins habitació</span><span class="when">—</span></div>
+          <div class="item m done"><span>Netejar coberts</span><span class="when">fet 5/10</span></div>
+          <div class="item m"><span>Tallar cabells Nil</span><span class="when">nov</span></div>
+          <div class="item m"><span>Tallar cabells Anna</span><span class="when">des</span></div>
+          <div class="item m"><span>Netejar rentadora</span><span class="when">—</span></div>
+          <div style="font-size:10px;color:var(--muted);padding-top:6px">+ 5 més · totes tornen a sortir el trimestre vinent</div>
+          <div class="addrow">+ Nova trimestral…</div>
+        </div>
+
+        <div class="panel">
+          <h3>Puntuals <span>una sola vegada, sense data fixa</span></h3>
+          <div class="item"><span>Netejar cotxe<small>sense assignar</small></span><span class="when">—</span></div>
+          <div class="item"><span>Netejar cotxet<small>sense assignar</small></span><span class="when">—</span></div>
+          <div class="item"><span>Netejar forn<small>sense assignar</small></span><span class="when">—</span></div>
+          <div class="addrow">+ Nova puntual…</div>
+        </div>
+
+        <div class="panel">
+          <h3>Aquest mes <span>només octubre · desapareixen en acabar el mes</span></h3>
+          <div class="item a"><span>Signar autorització excursió</span><span class="when">dl. 27</span></div>
+          <div class="addrow">+ Nova per a aquest mes…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2 class="sub">Vista del trimestre · com el vostre PDF</h2>
+
+<!-- ============ TRIMESTRE ============ -->
+<div class="win">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">raspi.local/tasques/trimestre</span></div>
+  <div class="app">
+    <div class="nav"><span>Planificar</span><span>Receptari</span><span>Rebost i productes</span><span class="on">Tasques</span></div>
+    <div class="subnav"><span>Plantilla mensual</span><span class="on">Trimestre oct–des</span></div>
+
+    <div class="q">
+      <div class="month cur">
+        <h4>Octubre</h4>
+        <div class="weeks">
+          <div class="wk"><b>Setmana 1</b>
+            <div class="t m ok"><i></i>Regar</div><div class="t m ok"><i></i>Pagar Clara</div><div class="t m ok"><i></i>Netejar kettle</div>
+            <div class="t a ok"><i></i>Netejar roomba</div><div class="t a ok"><i></i>Fer iogurts</div><div class="more">+ 5 fetes</div></div>
+          <div class="wk"><b>Setmana 2</b>
+            <div class="t m ok"><i></i>Regar</div><div class="t m ok"><i></i>KH7 lavabo</div><div class="t m"><i></i>Fer cereals Nil <span class="late">→ S3</span></div>
+            <div class="t a ok"><i></i>Treure diners 110</div><div class="t a ok"><i></i>Fer iogurts</div><div class="more">+ 4 fetes</div></div>
+          <div class="wk"><b>Setmana 3</b>
+            <div class="t m ok"><i></i>Pagar Clara</div><div class="t m ok"><i></i>Reomplir sabons</div><div class="t a ok"><i></i>Rentar tovalloles</div>
+            <div class="t a"><i></i>Netejar roomba <span class="late">→ S4</span></div><div class="more">+ 6 fetes</div></div>
+          <div class="wk now"><b>Setmana 4 · ara</b>
+            <div class="t m"><i></i>Fer cereals Nil <span class="late">de S2</span></div><div class="t a"><i></i>Netejar roomba <span class="late">de S3</span></div>
+            <div class="t m ok"><i></i>Regar</div><div class="t m"><i></i>Netejar catifa lavabo</div><div class="t m"><i></i>KH7 lavabo</div>
+            <div class="t a ok"><i></i>Treure diners 100</div><div class="t a"><i></i>Fregar cotxet</div><div class="more">+ 4 més</div></div>
+        </div>
+      </div>
+      <div class="month">
+        <h4>Novembre</h4>
+        <div class="weeks">
+          <div class="wk future"><b>Setmana 1</b><div class="t m"><i></i>Netejar kettle</div><div class="t m"><i></i>Fer cereals Nostres</div><div class="t a"><i></i>Rentar tovalloles</div><div class="more">+ 5 més</div></div>
+          <div class="wk future"><b>Setmana 2</b><div class="t m"><i></i>KH7 lavabo</div><div class="t m"><i></i>Fer cereals Nil <span class="late">→ S3</span></div><div class="t a"><i></i>Treure diners 110</div><div class="more">+ 5 més</div></div>
+          <div class="wk future"><b>Setmana 3</b><div class="t m"><i></i>Reomplir sabons</div><div class="t a"><i></i>Rentar tovalloles</div><div class="more">+ 6 més</div></div>
+          <div class="wk future"><b>Setmana 4</b><div class="t m"><i></i>KH7 lavabo</div><div class="t a"><i></i>Fregar cotxet</div><div class="more">+ 7 més</div></div>
+        </div>
+      </div>
+      <div class="month">
+        <h4>Desembre</h4>
+        <div class="weeks">
+          <div class="wk future"><b>Setmana 1</b><div class="t m"><i></i>Pagar Clara</div><div class="t m"><i></i>Netejar kettle</div><div class="more">+ 8 més</div></div>
+          <div class="wk future"><b>Setmana 2</b><div class="t m"><i></i>KH7 lavabo</div><div class="t a"><i></i>Treure diners 110</div><div class="more">+ 7 més</div></div>
+          <div class="wk future"><b>Setmana 3</b><div class="t m"><i></i>Reomplir sabons</div><div class="t a"><i></i>Rentar tovalloles</div><div class="more">+ 8 més</div></div>
+          <div class="wk future"><b>Setmana 4</b><div class="t m"><i></i>Netejar cotxet</div><div class="t a"><i></i>Fregar cotxet</div><div class="more">+ 7 més</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="print"><span class="btn">Canviar una setmana concreta</span></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div><b>On s'introdueixen</b> — A la pàgina Tasques, des de l'ordinador. Hi ha quatre llocs, els mateixos blocs del vostre full: <b>plantilla mensual</b>, <b>trimestrals</b>, <b>puntuals</b> i <b>aquest mes</b>. La tauleta i el mode diumenge només mostren i marquen les tasques; aquí és on es creen.</div>
+  <div><b>Plantilla mensual</b> — En comptes d'escriure "Regar" 12 cops per trimestre, la tasca s'escriu una vegada i es marca en quines setmanes del mes toca. Un toc a M / A canvia qui la fa i el color. Si el nom canvia segons la setmana (cereals, amanida, diners), es diu a la columna de la dreta.</div>
+  <div><b>Tasques de cuina</b> — "Fer iogurts" i "Amanida" poden anar lligades a una recepta del receptari. Així els seus ingredients surten sols a la llista de la compra de la setmana que toca.</div>
+  <div><b>Trimestrals</b> — Una vegada per trimestre, amb un mes orientatiu opcional (si no en té, queda per a qualsevol moment del trimestre). A la tauleta surten amb la barra de progrés. Quan comença el trimestre següent, totes tornen a quedar pendents.</div>
+  <div><b>Vista del trimestre</b> — El vostre PDF, però a la pantalla i sense imprimir: el que s'ha fet queda ratllat i la setmana actual, marcada. Es pot canviar una sola setmana sense tocar la plantilla (per exemple, unes vacances). Les tasques es poden marcar com a fetes aquí, des de l'ordinador, o a la tauleta.</div>
+  <div><b>Si no es fa</b> — Una tasca de la setmana que no es fa passa a la setmana següent, marcada en vermell amb la setmana d'on ve, fins que es fa. Si torna a tocar la setmana següent, no surt repetida.</div>
+  <div><b>5a setmana</b> — Als mesos que en tenen, la 5a setmana queda buida: no hi surt cap tasca de la plantilla. Les trimestrals, les puntuals i les d'"aquest mes" sí que hi continuen.</div>
+</div>
+
+</body>
+</html>

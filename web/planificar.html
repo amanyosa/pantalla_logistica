@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificar · Pantalla de casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/linies.css">
+<style>
+  :root {
+    --page: #ffffff;
+    --head: #e2e2e2;
+    --card: #f3f3f3;
+    --ink: #555555;
+    --ink-strong: #3d3d3d;
+    --muted: #9a9a9a;
+    --dots: #555555;
+    --dark: #4a4a4a;
+    --alerta: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 400 13px/1.35 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 1440px; margin: 0 auto; padding: 20px 16px 48px; }
+  input, textarea, button { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  .nav { display: flex; gap: 4px; margin-bottom: 14px; text-transform: uppercase; font-size: 11px; font-weight: 500; flex-wrap: wrap; }
+  .nav a, .nav span { padding: 8px 14px; background: var(--card); color: inherit; text-decoration: none; }
+  .nav .on { background: var(--dark); color: #fff; }
+
+  .top { display: flex; align-items: center; gap: 14px; text-transform: uppercase; margin-bottom: 14px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink-strong); }
+  .top .rang { color: var(--muted); font-size: 12px; }
+  .top .fletxes { display: flex; gap: 4px; }
+  .top .fletxes button { border: 0; background: var(--card); padding: 6px 12px; font-size: 12px; }
+  .llegenda { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .llegenda i { width: 10px; height: 10px; display: inline-block; margin-left: 6px; }
+  .estat { margin-left: auto; font-size: 11px; color: var(--muted); text-transform: none; }
+  .estat.error { color: var(--alerta); }
+
+  .graella { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 8px; row-gap: 8px; }
+  .dh { background: var(--head); padding: 8px 4px; text-align: center; text-transform: uppercase; font-weight: 700; font-size: 13px; }
+  .dh small { display: block; font-weight: 400; font-size: 10px; color: var(--muted); }
+  .dh.avui { background: var(--dark); color: #fff; }
+  .dh.avui small { color: #ddd; }
+  .fila { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline;
+          font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 4px; }
+  .fila span { font-weight: 400; font-size: 10px; color: var(--muted); text-transform: none; }
+  .card { background: var(--card); padding: 7px; min-width: 0; }
+  .escola { font-size: 9.5px; line-height: 1.3; min-height: 38px; text-transform: uppercase; }
+  .escola b { font-weight: 500; }
+  .lbl { font-size: 9px; color: var(--muted); letter-spacing: .06em; margin: 6px 0 2px; text-transform: uppercase; }
+  .apat { width: 100%; min-height: 52px; resize: vertical; border: 1.5px dashed #c8c8c8; background: transparent;
+          padding: 6px; font-size: 11.5px; text-transform: uppercase; text-align: center; }
+  .apat:not(:placeholder-shown) { border: 1.5px solid transparent; background: #fff; }
+  .apat:focus { outline: none; border: 1.5px solid var(--dark); background: #fff; text-align: left; }
+  .apat::placeholder { color: var(--muted); font-size: 10px; }
+  .punts { border-top: 3px dotted var(--dots); margin: 8px -7px 0; }
+
+  /* plats ja fets, suggerits en clicar una casella del menú */
+  .camp { position: relative; }
+  .camp .apat { display: block; }
+  .suggeriments { position: absolute; top: 100%; left: 0; z-index: 5; min-width: 100%; width: max-content; max-width: 240px;
+                  max-height: 250px; overflow-y: auto; margin: 2px 0 0; padding: 0; list-style: none;
+                  background: #fff; border: 1.5px solid var(--dark); }
+  .suggeriments li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; cursor: pointer;
+                     font-size: 11px; text-transform: uppercase; line-height: 1.3; }
+  .suggeriments li + li { border-top: 1px solid var(--card); }
+  .suggeriments li span { color: var(--muted); font-size: 10px; flex: none; }
+  .suggeriments li.actiu, .suggeriments li:hover { background: var(--card); }
+
+  .agenda { display: flex; flex-direction: column; gap: 5px; min-height: 120px; padding: 6px; }
+  .ical { text-align: center; font-size: 10.5px; text-transform: uppercase; padding: 2px 0; }
+  .ical .h { font-weight: 700; }
+  .ical .c { color: var(--muted); font-size: 9px; }
+  .sense-agenda { color: var(--muted); font-size: 9.5px; text-align: center; }
+  .recopia { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+  .recopia button { border: 0; background: var(--card); padding: 7px 12px; font-size: 10.5px; text-transform: uppercase; font-weight: 500; }
+
+  .tasques { margin-top: 14px; background: var(--card); padding: 10px 12px; }
+  .tasques h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tasques h3 span { font-size: 10px; font-weight: 400; color: var(--muted); text-transform: none; text-align: right; }
+  .xips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .xip { background: #fff; padding: 4px 4px 4px 9px; font-size: 11px; text-transform: uppercase; display: flex; gap: 6px; align-items: center; }
+  .xip small { text-transform: none; color: var(--alerta); font-size: 9.5px; }
+  .xip.feta { opacity: .5; text-decoration: line-through; }
+  .xip button { border: 0; background: none; padding: 2px 6px; font-size: 10px; color: var(--muted); }
+  .xip .qui { font-weight: 700; color: #fff; padding: 2px 6px; }
+  .afegir { display: flex; gap: 6px; margin-top: 8px; max-width: 420px; }
+  .afegir input { flex: 1; min-width: 0; border: 0; background: #fff; padding: 7px 9px; font-size: 11.5px; }
+  .afegir button { border: 0; background: var(--dark); color: #fff; padding: 6px 12px; font-size: 11px; text-transform: uppercase; }
+
+  /* comparativa de l'any: tasques fetes per persona */
+  .balanc { margin-top: 10px; background: var(--card); padding: 10px 12px; }
+  .balanc h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .balanc h3 span { font-size: 10px; font-weight: 400; color: var(--muted); text-transform: none; }
+  .barra { display: flex; height: 22px; background: #fff; margin-bottom: 8px; }
+  .barra i { display: flex; align-items: center; justify-content: center; color: #fff; font-style: normal;
+             font-size: 11px; font-weight: 500; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .balanc table { border-collapse: collapse; font-size: 11px; text-transform: uppercase; width: 100%; }
+  .balanc th { font-weight: 400; color: var(--muted); font-size: 9.5px; text-align: right; padding: 3px 6px; }
+  .balanc td { text-align: right; padding: 4px 6px; border-top: 1px solid #fff; }
+  .balanc th:first-child, .balanc td:first-child { text-align: left; }
+  .balanc td.tot { font-weight: 700; }
+  .balanc td.zero { color: #c8c8c8; }
+
+  @media (max-width: 1100px) { .graella { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav"><a href="/">Tauleta</a><span class="on">Planificar</span><a href="/tasques.html">Tasques</a><a href="/setmana-base.html">Setmana base</a><a href="/configuracio.html">Configuració</a></div>
+
+  <div class="top">
+    <h1 id="titol">Setmana</h1>
+    <span class="rang" id="rang"></span>
+    <span class="fletxes"><button id="anterior" title="Setmana anterior">‹</button><button id="seguent" title="Setmana següent">›</button></span>
+    <span class="llegenda" id="llegenda"></span>
+    <span class="estat" id="estat"></span>
+  </div>
+
+  <div class="graella" id="graella">Carregant…</div>
+  <div class="tasques" id="tasques" hidden></div>
+  <div class="balanc" id="balanc" hidden></div>
+</main>
+
+<script src="/linies.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let P = null;                                      // ultima resposta de /api/planificar
+let dia = new URLSearchParams(location.search).get("dia");
+
+function el(etiqueta, classe, text) {
+  const e = document.createElement(etiqueta);
+  if (classe) e.className = classe;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+const color = (p) => (p && P.setmana.persones[p] ? P.setmana.persones[p].color : "#555555");
+
+function avisa(text, error) {
+  $("estat").textContent = text;
+  $("estat").className = "estat" + (error ? " error" : "");
+}
+
+async function carrega() {
+  try {
+    const r = await fetch("/api/planificar" + (dia ? "?dia=" + dia : ""), { cache: "no-store" });
+    P = await r.json();
+    dia = P.dilluns;
+    history.replaceState(null, "", "?dia=" + dia);
+    pinta();
+  } catch (e) {
+    avisa("No es pot connectar amb la Raspberry", true);
+  }
+}
+
+async function envia(cami, cos) {
+  try {
+    const r = await fetch(cami, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cos) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "error");
+    return d;
+  } catch (e) {
+    avisa("No s'ha pogut desar: " + e.message, true);
+    return false;
+  }
+}
+
+// ---------------------------------------------------------- menu
+
+// Plats ja fets (historic + Planificar), per suggerir-los a les caselles.
+let PLATS = [];
+async function carregaPlats() {
+  try { PLATS = await (await fetch("/api/plats", { cache: "no-store" })).json(); } catch (e) { /* sense suggeriments */ }
+}
+
+// Per comparar: sense accents, en minúscules i amb un sol espai.
+const clau = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+
+// Els que més s'han fet en aquest àpat primer. Si s'ha escrit alguna cosa,
+// només els plats que contenen totes les paraules escrites.
+function suggeritsPer(quin, filtre) {
+  const paraules = clau(filtre).split(" ").filter(Boolean);
+  const altre = quin === "dinar" ? "sopar" : "dinar";
+  return PLATS
+    .filter((p) => { const k = clau(p.nom); return paraules.every((w) => k.includes(w)); })
+    .sort((a, b) => b[quin] - a[quin] || b[altre] - a[altre] || clau(a.nom).localeCompare(clau(b.nom)));
+}
+
+function campApat(d, quin) {
+  const camp = el("div", "camp");
+  const llista = el("ul", "suggeriments");
+  llista.hidden = true;
+  const t = el("textarea", "apat");
+  camp.append(t, llista);
+  let actiu = -1;
+
+  function mostra(filtre) {
+    llista.innerHTML = "";
+    actiu = -1;
+    const plats = suggeritsPer(quin, filtre);
+    for (const p of plats) {
+      const li = el("li", null, p.nom);
+      const n = p[quin];
+      if (n) li.append(el("span", null, "×" + n));
+      // mousedown (i no click) perquè la casella no perdi el focus abans de triar.
+      li.onmousedown = (e) => { e.preventDefault(); tria(p.nom); t.blur(); };
+      llista.append(li);
+    }
+    llista.hidden = !plats.length;
+  }
+  function marca(n) {
+    const items = [...llista.children];
+    if (!items.length) return;
+    actiu = (n + items.length) % items.length;
+    items.forEach((li, i) => li.classList.toggle("actiu", i === actiu));
+    items[actiu].scrollIntoView({ block: "nearest" });
+  }
+  function tria(nom) {
+    t.value = nom;
+    llista.hidden = true;
+    t.onchange();
+  }
+
+  t.onfocus = () => mostra("");
+  t.oninput = () => mostra(t.value);
+  t.onblur = () => { llista.hidden = true; };
+
+  t.value = d[quin] || "";
+  t.placeholder = "+ plat";
+  t.rows = 2;
+  t.onchange = async () => {
+    avisa("Desant…");
+    if (await envia("/api/apat", { data: d.data, quin, text: t.value })) {
+      d[quin] = t.value.trim() || null;
+      avisa("Desat");
+      carregaPlats();                  // un plat nou ja surt a la llista
+    }
+  };
+  // Fletxes per moure's per la llista; Enter tria el plat marcat (o desa el
+  // que s'ha escrit) i passa a la casella seguent; Maj+Enter fa salt de linia.
+  t.onkeydown = (e) => {
+    const oberta = !llista.hidden;
+    if (oberta && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      marca(actiu + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Escape") {
+      llista.hidden = true;
+    } else if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (oberta && actiu >= 0) tria(llista.children[actiu].firstChild.textContent);
+      const totes = [...document.querySelectorAll(".apat")];
+      const seguent = totes[totes.indexOf(t) + 1];
+      seguent ? seguent.focus() : t.blur();
+    }
+  };
+  return camp;
+}
+
+// ---------------------------------------------------------- logística
+
+function dillunsAvui() {
+  const d = new Date();
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function liniaSetmana(l, data) {
+  return liniaEditable(l, {
+    persones: P.setmana.persones,
+    marcaExtra: true,
+    desa: async (cos) => {
+      avisa("Desant…");
+      const r = await envia("/api/logistica", { ...cos, data });
+      if (r) avisa("Desat");
+      return r;
+    },
+    treu: async () => { if (await envia("/api/logistica/treu", { id: l.id })) carrega(); },
+    recupera: async () => { if (await envia("/api/logistica/recupera", { id: l.id })) carrega(); },
+  });
+}
+
+// ---------------------------------------------------------- pintar
+
+function pinta() {
+  const s = P.setmana;
+  const dl = new Date(s.dies[0].data), dg = new Date(s.dies[6].data);
+  const curt = (d) => d.toLocaleDateString("ca", { day: "numeric", month: "short" });
+  $("titol").textContent = "Setmana " + s.setmana;
+  $("rang").textContent = `${curt(dl)} – ${curt(dg)}`;
+  const ll = $("llegenda");
+  ll.innerHTML = "";
+  for (const p of Object.values(s.persones)) { const i = el("i"); i.style.background = p.color; ll.append(i, p.nom); }
+
+  const g = $("graella");
+  g.innerHTML = "";
+  for (const d of s.dies) {
+    const h = el("div", "dh" + (d.avui ? " avui" : ""), d.nom);
+    h.append(el("small", null, new Date(d.data).getDate()));
+    g.append(h);
+  }
+
+  const fm = el("div", "fila", "Menú ");
+  fm.append(el("span", null, "Enter passa a la casella següent · es desa sol"));
+  g.append(fm);
+  for (const d of s.dies) {
+    const c = el("div", "card");
+    const escola = el("div", "escola");
+    if (d.escola) { escola.append(el("b", null, s.escola + ": ")); escola.append(d.escola); }
+    c.append(escola, el("div", "lbl", "Dinar"), campApat(d, "dinar"), el("div", "punts"), el("div", "lbl", "Sopar"), campApat(d, "sopar"));
+    g.append(c);
+  }
+
+  const fa = el("div", "fila", "Logística i agenda ");
+  fa.append(el("span", null, "la logística ve de la setmana base i aquí es retoca només per a aquesta setmana · l'agenda és d'iCloud (☁︎): per canviar-la, obriu Calendari"));
+  g.append(fa);
+  for (const d of s.dies) {
+    const c = el("div", "card agenda linies");
+    for (const l of d.logistica) c.append(liniaSetmana(l, d.data));
+    if (!s.agenda.disponible) {
+      c.append(el("span", "sense-agenda", "sense agenda d'iCloud per a aquesta setmana"));
+    }
+    for (const e of d.esdeveniments) {
+      const sp = el("span", "ical");
+      sp.style.color = color(e.persona);
+      if (e.hora) sp.append(el("span", "h", e.hora + " "));
+      sp.append(e.titol, " ", el("span", "c", "☁︎"));
+      c.append(sp);
+    }
+    c.append(botoAfegir(c, () => liniaSetmana({ hora: null, text: "", persona: null }, d.data)));
+    g.append(c);
+  }
+  // Una setmana d'ara o futura es pot tornar a omplir des de la setmana base.
+  if (P.dilluns >= dillunsAvui()) {
+    const r = el("div", "recopia");
+    const b = el("button", null, "Tornar a copiar la setmana base");
+    b.onclick = async () => {
+      if (!confirm("Es perdran els retocs de la logística d'aquesta setmana. Continuar?")) return;
+      if (await envia("/api/logistica/torna-a-copiar", { dilluns: P.dilluns })) { avisa("Copiada"); carrega(); }
+    };
+    r.append(b);
+    g.append(r);
+  }
+  pintaTasques();
+}
+
+function pintaTasques() {
+  const T = P.tasques;
+  const box = $("tasques");
+  box.hidden = false;
+  box.innerHTML = "";
+  const h = el("h3", null, "Tasques de la setmana ");
+  h.append(el("span", null, T.titol + (T.estat === "passada" ? " · setmana passada, només per consultar" : " · un toc a la inicial canvia qui la fa")));
+  box.append(h);
+  const xips = el("div", "xips");
+  if (!T.tasques.length) xips.append(el("span", null, "Cap tasca aquesta setmana"));
+  const editable = T.estat !== "passada";
+  const ordre = [...Object.keys(P.setmana.persones), null];
+  for (const t of T.tasques) {
+    const x = el("span", "xip" + (t.feta ? " feta" : ""));
+    x.style.color = color(t.persona);
+    const qui = el("button", "qui", t.persona ? P.setmana.persones[t.persona].nom[0] : "—");
+    qui.style.background = color(t.persona);
+    qui.title = "Canviar qui la fa";
+    qui.disabled = !editable;
+    qui.onclick = async () => {
+      const seguent = ordre[(ordre.indexOf(t.persona) + 1) % ordre.length];
+      const cos = t.id ? { id: t.id, persona: seguent } : { plantilla_id: t.plantilla_id, periode: dia, persona: seguent };
+      if (await envia("/api/tasca/persona", cos)) carrega();
+    };
+    x.append(qui, t.nom);
+    if (t.endarrerida) x.append(el("small", null, t.endarrerida));
+    if (editable) {
+      const treu = el("button", null, "✕");
+      treu.title = "Treure d'aquesta setmana";
+      treu.onclick = async () => {
+        const cos = t.id ? { id: t.id } : { plantilla_id: t.plantilla_id, periode: dia };
+        if (await envia("/api/tasca/treu", cos)) carrega();
+      };
+      x.append(treu);
+    }
+    xips.append(x);
+  }
+  box.append(xips);
+  if (editable) {
+    const f = el("form", "afegir");
+    const i = el("input");
+    i.placeholder = "Afegir una tasca a aquesta setmana…";
+    f.append(i, el("button", null, "Afegir"));
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      if (i.value.trim() && await envia("/api/tasca", { tipus: "setmana", periode: dia, nom: i.value.trim(), persona: null })) carrega();
+    };
+    box.append(f);
+  }
+  pintaBalanc();
+}
+
+// ---------------------------------------------------------- comparativa de l'any
+
+const TIPUS = [["setmana", "Setmana"], ["mes", "Mes"], ["trimestre", "Trimestre"], ["puntual", "Puntuals"]];
+const MESOS = ["gen", "feb", "març", "abr", "maig", "juny", "jul", "ag", "set", "oct", "nov", "des"];
+
+function pintaBalanc() {
+  const B = P.tasques.balanc;
+  const box = $("balanc");
+  if (!B) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = "";
+  const persones = P.setmana.persones;
+  const files = Object.entries(B.persones).filter(([k, p]) => k || p.total);
+  const total = files.reduce((n, [, p]) => n + p.total, 0);
+  const nom = (k) => (k ? persones[k].nom : "Ningú");
+  const h = el("h3", null, "Tasques fetes · " + B.any);
+  h.append(el("span", null, total ? total + " en total · compta qui la té assignada quan es marca" : "encara no n'hi ha cap de feta"));
+  box.append(h);
+  if (!total) return;
+
+  const barra = el("div", "barra");
+  for (const [k, p] of files) {
+    if (!p.total) continue;
+    const i = el("i", null, `${nom(k)} ${Math.round(100 * p.total / total)}%`);
+    i.style.flex = p.total;
+    i.style.background = color(k || null);
+    barra.append(i);
+  }
+  box.append(barra);
+
+  // Només els mesos que ja tenen alguna tasca feta.
+  const mesos = MESOS.map((m, i) => i).filter((i) => files.some(([, p]) => p.mesos[i]));
+  const t = el("table");
+  const cap = el("tr");
+  for (const c of ["", "Total", ...TIPUS.map(([, n]) => n), ...mesos.map((i) => MESOS[i])]) cap.append(el("th", null, c));
+  t.append(cap);
+  const cel = (n, classe) => el("td", (classe || "") + (n ? "" : " zero"), String(n));
+  for (const [k, p] of files) {
+    const f = el("tr");
+    const n = el("td", null, nom(k));
+    n.style.color = color(k || null);
+    n.style.fontWeight = 700;
+    f.append(n, cel(p.total, "tot"), ...TIPUS.map(([c]) => cel(p.tipus[c])), ...mesos.map((i) => cel(p.mesos[i])));
+    t.append(f);
+  }
+  box.append(t);
+}
+
+$("anterior").onclick = () => { dia = P.anterior; avisa(""); carrega(); };
+$("seguent").onclick = () => { dia = P.seguent; avisa(""); carrega(); };
+carrega();
+carregaPlats();
+</script>
+</body>
+</html>

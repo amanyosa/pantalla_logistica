@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes pantalla</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #ffffff; --card: #f3f3f3; --head: #e2e2e2; --ink: #555; --ink-strong: #3d3d3d; --muted: #9a9a9a; --dark: #4a4a4a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px 16px; background: var(--bg); color: var(--ink);
+         font: 400 14px/1.45 Poppins, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; text-transform: uppercase; color: var(--ink-strong); }
+  p.lead { margin: 0 0 28px; color: var(--muted); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 26px 0 8px; }
+  a.card { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; background: var(--card);
+           padding: 14px 16px; margin-bottom: 8px; color: inherit; text-decoration: none; }
+  a.card:hover { background: var(--head); }
+  a.card b { display: block; text-transform: uppercase; color: var(--ink-strong); }
+  .where { font-size: 11px; text-transform: uppercase; font-weight: 500; background: var(--dark); color: #fff; padding: 4px 8px; text-align: center; }
+  .where.pc { background: #fff; color: var(--ink); }
+  .old { opacity: .55; }
+  @media (max-width: 600px) { a.card { grid-template-columns: 1fr; gap: 6px; } .where { justify-self: start; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pantalla de casa · wireframes</h1>
+  <p class="lead">Tot el que hem dibuixat fins ara. La web viurà a la Raspberry (port 8081). La tauleta en mostra la pantalla principal, i l'ordinador la fa servir per planificar i editar.</p>
+
+  <h2>Tauleta · cuina</h2>
+  <a class="card" href="wireframe-v3.html"><span class="where">Tauleta</span><span><b>Pantalla principal</b>Dues pantalles que es passen lliscant: la setmana amb el menú i la logística, i les tasques. S'apaga de 22:30 a 7:00.</span></a>
+  <a class="card old" href="wireframe-v2.html"><span class="where">Tauleta</span><span><b>Versió amb columna de tasques</b>Una sola pantalla, amb el diumenge sota el dissabte. Substituïda per la v3.</span></a>
+
+  <h2>Ordinador</h2>
+  <a class="card" href="planificacio.html"><span class="where pc">Ordinador</span><span><b>Planificar</b>El mode diumenge al vespre: menú, repàs de l'agenda, tasques i llista per a l'Esclat.</span></a>
+  <a class="card" href="receptari.html"><span class="where pc">Ordinador</span><span><b>Receptari · Rebost i productes</b>Les receptes habituals, el que sempre teniu a casa i el producte de l'Esclat de cada ingredient.</span></a>
+  <a class="card" href="setmana-base.html"><span class="where pc">Ordinador</span><span><b>Setmana base</b>El que es repeteix cada setmana: el menú de l'Escola i la logística (portar i recollir, extraescolars, cangurs). Es copia a cada setmana nova i es retoca a Planificar.</span></a>
+  <a class="card" href="tasques.html"><span class="where pc">Ordinador</span><span><b>Tasques</b>La plantilla mensual, les trimestrals, les puntuals i les d'aquest mes, i la vista del trimestre.</span></a>
+
+  <h2>Descartat</h2>
+  <a class="card old" href="wireframe.html"><span class="where pc">Tauleta</span><span><b>Primera versió</b>Abans de tenir la vostra estètica i el vostre esquema setmanal. Només com a referència.</span></a>
+</main>
+</body>
+</html>
