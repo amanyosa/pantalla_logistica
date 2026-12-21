@@ -118,6 +118,8 @@
                 display: flex; justify-content: space-between; gap: 8px; }
   .tasques h3 span { font-weight: 400; color: var(--muted); font-size: 11px; }
   .tasques .dues { column-count: 2; column-gap: 18px; }
+  /* lliscant cap amunt la columna de la setmana mostra les setmanes següents */
+  .tasques h3 .futura { background: var(--ink-strong); color: #fff; padding: 2px 8px; font-weight: 500; font-size: 12px; }
   .gh { font-size: 11px; color: var(--muted); margin: 8px 0 2px; }
   .tasca { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: center; padding: 10px 0;
            border-bottom: 1px solid #e3e3e3; font-size: 13px; line-height: 1.25; cursor: pointer;
@@ -416,7 +418,7 @@ function filaTasca(t, detall) {
   if (t.endarrerida) text.append(el("small", "tard", "endarrerida · " + t.endarrerida));
   else if (detall) text.append(el("small", null, detall));
   f.append(el("span", "caixa"), text);
-  if (marcant && triades.has(t.id)) { f.classList.add("triada"); f.style.color = persones[marcant].color; }
+  if (marcant && triades.has(clauTasca(t))) { f.classList.add("triada"); f.style.color = persones[marcant].color; }
   f.onclick = () => {
     if (premuda) { premuda = false; return; }
     if (marcant) triaFeta(t, f); else marca(t, f);
@@ -448,7 +450,12 @@ function premLlarg(elem, fn) {
 // ------------------------------------------- marcar diverses tasques d'una persona
 
 let marcant = null;            // clau de la persona per a qui es marquen tasques
-const triades = new Set();     // ids de les tasques triades
+const triades = new Map();     // clau -> referència de les tasques triades
+
+// Una tasca d'una setmana futura potser encara no existeix: es referencia per la
+// plantilla i la setmana, i el servidor la crea en marcar-la.
+const clauTasca = (t) => (t.id ? "t" + t.id : `p${t.plantilla_id}-${t.periode}`);
+const refTasca = (t) => (t.id ? { id: t.id } : { plantilla_id: t.plantilla_id, periode: t.periode });
 
 function entraMarcar(k) {
   if (!persones[k]) return;
@@ -476,12 +483,12 @@ function pintaMarcant() {
 
 function triaFeta(t, f) {
   if (t.feta) return;
-  if (triades.has(t.id)) {
-    triades.delete(t.id);
+  if (triades.has(clauTasca(t))) {
+    triades.delete(clauTasca(t));
     f.classList.remove("triada");
     f.style.color = t.persona && persones[t.persona] ? persones[t.persona].color : "";
   } else {
-    triades.add(t.id);
+    triades.set(clauTasca(t), t.id || refTasca(t));
     f.classList.add("triada");
     f.style.color = persones[marcant].color;
   }
@@ -489,7 +496,7 @@ function triaFeta(t, f) {
 }
 
 async function desaFetes() {
-  const cos = { ids: [...triades], persona: marcant };
+  const cos = { ids: [...triades.values()], persona: marcant };
   if (!cos.ids.length) return;
   marcant = null;
   triades.clear();
@@ -501,7 +508,7 @@ async function desaFetes() {
       body: JSON.stringify(cos),
     });
     if (!r.ok) throw new Error();
-    pintaTasques(await r.json());
+    refresca(await r.json());
   } catch (e) {
     tasques();
   }
@@ -528,10 +535,10 @@ async function canviaQui(t, persona) {
     const r = await fetch("/api/tasca/persona/tauleta", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: t.id, persona }),
+      body: JSON.stringify({ ...refTasca(t), persona }),
     });
     if (!r.ok) throw new Error();
-    pintaTasques(await r.json());
+    refresca(await r.json());
   } catch (e) {
     tasques();
   }
@@ -567,12 +574,15 @@ function bloc(titol, nom, r, detall) {
 
 function pintaTasques(d) {
   persones = d.persones;
+  const scroll = tasquesEl.querySelector(".ampla")?.scrollTop || 0;
   tasquesEl.innerHTML = "";
-  const fetes = d.setmana.filter((t) => t.feta).length;
-  const setm = columna("Aquesta setmana", `${d.titol} · ${fetes} / ${d.setmana.length}`, true);
+  const s = futura && dadesFutura ? dadesFutura : d;
+  const fetes = s.setmana.filter((t) => t.feta).length;
+  const setm = columna(futura ? "" : "Aquesta setmana", `${s.titol} · ${fetes} / ${s.setmana.length}`, true);
+  if (futura) setm.firstChild.prepend(el("span", "futura", futura === 1 ? "La vinent" : `D'aquí ${futura} setmanes`));
   const llista = el("div", "dues");
-  if (!d.setmana.length) llista.append(el("div", "gh", "Aquesta setmana no n'hi ha cap"));
-  for (const t of d.setmana) llista.append(filaTasca(t));
+  if (!s.setmana.length) llista.append(el("div", "gh", "Aquesta setmana no n'hi ha cap"));
+  for (const t of s.setmana) llista.append(filaTasca(futura ? { ...t, periode: s.periode } : t));
   setm.append(llista);
   tasquesEl.append(
     setm,
@@ -580,6 +590,7 @@ function pintaTasques(d) {
     ...bloc("Puntuals", null, d.puntuals, (t) => (t.persona ? null : "sense assignar")),
     ...bloc("Aquest mes", null, d.mes, () => null),
   );
+  setm.scrollTop = scroll;
   endarrerides = d.setmana.filter((t) => t.endarrerida && !t.feta).length;
   mostraTard();
 }
@@ -592,11 +603,59 @@ function mostraTard() {
   t.textContent = endarrerides === 1 ? "1 tasca endarrerida" : `${endarrerides} tasques endarrerides`;
 }
 
+let futura = 0;                // 0 = aquesta setmana; 1-4 = setmanes endavant
+let dadesFutura = null;
+let peticioTasques = 0;
+
 async function tasques() {
+  const n = ++peticioTasques, f = futura;
   try {
-    pintaTasques(await (await fetch("/api/tasques/tauleta", { cache: "no-store" })).json());
+    const [d, df] = await Promise.all([
+      fetch("/api/tasques/tauleta", { cache: "no-store" }).then((r) => r.json()),
+      f ? fetch("/api/tasques/tauleta/futura?setmanes=" + f, { cache: "no-store" }).then((r) => r.json()) : null,
+    ]);
+    if (n !== peticioTasques) return;   // ja n'ha sortit una de més nova
+    dadesFutura = df;
+    pintaTasques(d);
   } catch (e) { /* ja ho diu setmana() */ }
 }
+
+// Després de marcar: el servidor torna el resum de la setmana d'ara; si es mira una
+// setmana futura, cal tornar-la a demanar.
+function refresca(d) {
+  if (futura) tasques(); else pintaTasques(d);
+}
+
+function canviaFutura(n) {
+  n = Math.max(0, Math.min(4, n));
+  if (n === futura) return;
+  futura = n;
+  if (!n) dadesFutura = null;
+  tasquesEl.querySelector(".ampla")?.scrollTo(0, 0);
+  tasques();
+}
+
+// Lliscar en vertical sobre la columna de la setmana: cap amunt, la setmana següent;
+// cap avall, l'anterior. Si la llista es desplaça, primer s'ha d'arribar al final.
+let vert = null;
+function iniciVert(x, y, target) {
+  const c = target.closest(".card.ampla");
+  vert = c ? { x, y, baix: c.scrollTop + c.clientHeight >= c.scrollHeight - 2, dalt: c.scrollTop <= 0 } : null;
+}
+function fiVert(x, y) {
+  if (!vert) return;
+  const dx = x - vert.x, dy = y - vert.y, v = vert;
+  vert = null;
+  if (Math.abs(dy) < 60 || Math.abs(dy) < 1.5 * Math.abs(dx)) return;
+  lliscat = true;   // que el gest no acabi marcant la tasca on s'ha deixat anar el dit
+  if (dy < 0 && v.baix) canviaFutura(futura + 1);
+  if (dy > 0 && v.dalt) canviaFutura(futura - 1);
+}
+// Amb el dit, els esdeveniments touch arriben encara que el navegador desplaci la llista.
+tasquesEl.addEventListener("touchstart", (e) => { const t = e.touches[0]; iniciVert(t.clientX, t.clientY, e.target); }, { passive: true });
+tasquesEl.addEventListener("touchend", (e) => { const t = e.changedTouches[0]; fiVert(t.clientX, t.clientY); });
+tasquesEl.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") iniciVert(e.clientX, e.clientY, e.target); });
+tasquesEl.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") fiVert(e.clientX, e.clientY); });
 
 async function marca(t, fila) {
   // Es veu marcada de seguida; si la Raspberry no respon, es torna a pintar com estava.
@@ -605,10 +664,10 @@ async function marca(t, fila) {
     const r = await fetch("/api/tasca/feta", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: t.id, feta: !t.feta }),
+      body: JSON.stringify({ ...refTasca(t), feta: !t.feta }),
     });
     if (!r.ok) throw new Error();
-    pintaTasques(await r.json());
+    refresca(await r.json());
   } catch (e) {
     tasques();
   }
@@ -623,7 +682,7 @@ let rellotgeTornar = null;
 function mostra(n) {
   vista = n;
   $("qui").hidden = true;
-  if (n === 0) surtMarcar();
+  if (n === 0) { surtMarcar(); futura = 0; dadesFutura = null; }
   $("pista").classList.toggle("a-tasques", n === 1);
   [...$("punts-vista").children].forEach((p, i) => p.classList.toggle("on", i === n));
   mostraTard();

@@ -241,6 +241,26 @@ def tauleta(cami_db):
     }
 
 
+def tauleta_futura(cami_db, setmanes):
+    """La setmana d'aqui `setmanes` setmanes (1-4), per avançar-ne tasques des de la tauleta."""
+    if setmanes not in (1, 2, 3, 4):
+        raise ErrorTasques("setmana no valida")
+    con = base.connecta(cami_db)
+    try:
+        dl_actual, _ = al_dia(con)
+        dl = dl_actual + timedelta(days=7 * setmanes)
+        plantilla = con.execute("SELECT * FROM plantilla ORDER BY ordre, id").fetchall()
+        _, mes, n = setmana_del_mes(dl)
+        return {
+            "setmanes": setmanes,
+            "periode": dl.isoformat(),
+            "titol": f"{MESOS[mes - 1]} · setm. {n}" if n <= 4 else f"{MESOS[mes - 1]} · 5a setm.",
+            "setmana": tasques_setmana(con, dl, dl_actual, plantilla),
+        }
+    finally:
+        con.close()
+
+
 def pagina(cami_db):
     """Tot el que necessita la pagina de tasques de l'ordinador."""
     con = base.connecta(cami_db)
@@ -429,9 +449,10 @@ def amb_con(cami_db, funcio):
 
 
 def marca(cami_db, cos):
+    """Marca o desmarca una tasca. Una de setmana futura es pot fer abans d'hora (vegeu id_tasca)."""
     feta = ara_iso() if cos.get("feta") else None
     def f(con):
-        if not con.execute("UPDATE tasca SET feta = ? WHERE id = ? AND esborrada = 0", (feta, cos.get("id"))).rowcount:
+        if not con.execute("UPDATE tasca SET feta = ? WHERE id = ? AND esborrada = 0", (feta, id_tasca(con, cos))).rowcount:
             raise ErrorTasques("tasca no trobada")
     amb_con(cami_db, f)
 
@@ -443,13 +464,14 @@ def marca_diverses(cami_db, cos):
     persona = cos.get("persona")
     if not persona or persona not in conf.PERSONES:
         raise ErrorTasques("persona no valida")
-    if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids):
+    # Cada tasca es un id, o {plantilla_id, periode} si es d'una setmana futura encara no creada.
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, (int, dict)) for i in ids):
         raise ErrorTasques("cap tasca triada")
     ara = ara_iso()
     def f(con):
         for i in ids:
             con.execute("UPDATE tasca SET feta = ?, persona = ? WHERE id = ? AND esborrada = 0 AND feta IS NULL",
-                        (ara, persona, i))
+                        (ara, persona, id_tasca(con, i if isinstance(i, dict) else {"id": i})))
     amb_con(cami_db, f)
 
 
@@ -521,28 +543,35 @@ def afegeix_tasca(cami_db, cos):
         (tipus, nom, persona, periode, ara_iso())))
 
 
+def id_tasca(con, cos):
+    """L'id de la tasca de `cos`: o be {id}, o be {plantilla_id, periode} d'una setmana futura
+    que potser encara no s'ha creat. Llavors es crea ara, tal com la crearia la plantilla
+    (i quan arribi la setmana ja no es tornara a crear)."""
+    if cos.get("id"):
+        return cos["id"]
+    p = con.execute("SELECT * FROM plantilla WHERE id = ?", (cos.get("plantilla_id"),)).fetchone()
+    try:
+        dl = dilluns_de(date.fromisoformat(cos.get("periode") or ""))
+    except (ValueError, TypeError):
+        raise ErrorTasques("setmana no valida")
+    if not p:
+        raise ErrorTasques("tasca no trobada")
+    _, _, n = setmana_del_mes(dl)
+    nom = json.loads(p["variants"]).get(str(n)) or p["nom"]
+    con.execute("INSERT INTO tasca (tipus, nom, persona, plantilla_id, periode, creada) "
+                "VALUES ('setmana', ?, ?, ?, ?, ?) "
+                "ON CONFLICT (plantilla_id, periode) WHERE plantilla_id IS NOT NULL DO NOTHING",
+                (nom, p["persona"], p["id"], dl.isoformat(), ara_iso()))
+    return con.execute("SELECT id FROM tasca WHERE plantilla_id = ? AND periode = ?",
+                       (p["id"], dl.isoformat())).fetchone()[0]
+
+
 def canvia_persona(cami_db, cos):
-    """Canvia qui fa una tasca concreta. Si es d'una setmana futura i encara no existeix,
-    es crea ja amb la persona nova (i quan arribi la setmana no es tornara a crear)."""
+    """Canvia qui fa una tasca concreta, tambe d'una setmana futura (vegeu id_tasca)."""
     persona = valida_persona(cos.get("persona"))
     def f(con):
-        if cos.get("id"):
-            if not con.execute("UPDATE tasca SET persona = ? WHERE id = ?", (persona, cos["id"])).rowcount:
-                raise ErrorTasques("tasca no trobada")
-            return
-        p = con.execute("SELECT * FROM plantilla WHERE id = ?", (cos.get("plantilla_id"),)).fetchone()
-        try:
-            dl = dilluns_de(date.fromisoformat(cos.get("periode") or ""))
-        except ValueError:
-            raise ErrorTasques("setmana no valida")
-        if not p:
+        if not con.execute("UPDATE tasca SET persona = ? WHERE id = ?", (persona, id_tasca(con, cos))).rowcount:
             raise ErrorTasques("tasca no trobada")
-        _, _, n = setmana_del_mes(dl)
-        nom = json.loads(p["variants"]).get(str(n)) or p["nom"]
-        con.execute("INSERT INTO tasca (tipus, nom, persona, plantilla_id, periode, creada) "
-                    "VALUES ('setmana', ?, ?, ?, ?, ?) "
-                    "ON CONFLICT (plantilla_id, periode) WHERE plantilla_id IS NOT NULL DO UPDATE SET persona = excluded.persona",
-                    (nom, persona, p["id"], dl.isoformat(), ara_iso()))
     amb_con(cami_db, f)
 
 

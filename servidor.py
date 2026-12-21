@@ -12,13 +12,14 @@ Punts:
     GET  /api/calendaris       -> calendaris d'iCloud i quins es mostren
     POST /api/calendaris       -> desa quins es mostren i de qui son, i torna a sincronitzar
     GET  /api/tasques/tauleta  -> tasques de la setmana, trimestre, puntuals i del mes
+    GET  /api/tasques/tauleta/futura?setmanes=1..4 -> les tasques d'una setmana futura
     GET  /api/tasques          -> tot per a la pagina de tasques (plantilla, llistes, vista del trimestre)
-    POST /api/tasca/feta       -> {id, feta}
+    POST /api/tasca/feta       -> {id, feta} o {plantilla_id, periode, feta} d'una setmana futura
     POST /api/tasca            -> {tipus: puntual | mes | setmana, nom, persona, periode?}
     POST /api/tasca/treu       -> {id} o {plantilla_id, periode} per a una setmana futura
     POST /api/tasca/persona    -> {id, persona} o {plantilla_id, periode, persona}
     POST /api/tasca/persona/tauleta -> {id, persona}; torna el resum de la tauleta
-    POST /api/tasques/fetes    -> {ids, persona}: les marca fetes per aquesta persona; torna el resum de la tauleta
+    POST /api/tasques/fetes    -> {ids (o {plantilla_id, periode}), persona}: les marca fetes per aquesta persona; torna el resum de la tauleta
     GET  /api/planificar?dia=  -> setmana (agenda i menu) i tasques, per a la pagina de Planificar
     POST /api/apat             -> {data, quin: dinar | sopar, text}; text buit l'esborra
     GET  /api/plats            -> plats ja fets (historic i Planificar), amb les vegades a dinar i a sopar
@@ -160,6 +161,13 @@ def dia_param(params):
         raise ErrorPeticio("data no valida")
 
 
+def api_tasques_futura(params):
+    try:
+        return tasques.tauleta_futura(BASE, int(params.get("setmanes", ["1"])[0]))
+    except (ValueError, tasques.ErrorTasques):
+        raise ErrorPeticio("setmana no valida")
+
+
 def api_planificar(params):
     # Per defecte, de divendres en endavant ja es planifica la setmana vinent.
     avui = date.today()
@@ -230,6 +238,7 @@ RUTES_GET = {
     "/api/temps": api_temps,
     "/api/calendaris": api_calendaris,
     "/api/tasques/tauleta": lambda _p: tasques.tauleta(BASE),
+    "/api/tasques/tauleta/futura": api_tasques_futura,
     "/api/tasques": lambda _p: tasques.pagina(BASE),
     "/api/planificar": api_planificar,
     "/api/setmana-base": lambda _p: logistica.setmana_base(BASE),
